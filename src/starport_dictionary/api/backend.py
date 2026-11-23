@@ -19,8 +19,12 @@ class SearchBackend(Protocol):
 
     name: str
 
-    def search(self, query: str, limit: int = 8) -> SearchResponse:
-        """按自然语言查询返回候选。**不抛异常**：内部错误返回空结果 + 记录日志。"""
+    def search(self, query: str, limit: int = 8, language: str | None = None) -> SearchResponse:
+        """按自然语言查询返回候选。
+
+        language: None 或 "" = 全部语言；"python" / "rust" = 只查该语言。
+        **不抛异常**：内部错误返回空结果 + 记录日志。
+        """
         ...
 
     def get_entry(self, entry_id: str) -> EntryDTO | None:

@@ -10,7 +10,7 @@ from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import QLabel, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from starport_dictionary.api.backend import SearchBackend
-from starport_dictionary.ui.store import FeedbackRecord, FeedbackStore, RecentStore
+from starport_dictionary.ui.store import FeedbackRecord, FeedbackStore, RecentStore, UiStateStore
 from starport_dictionary.ui.theme import APP_NAME, APP_VERSION, StarfieldBackground, icon_path
 from starport_dictionary.ui.transitions import ScreenTransitions
 from starport_dictionary.ui.views import DetailView, HomeView, ResultsView
@@ -24,6 +24,7 @@ class MainWindow(QMainWindow):
         self.backend = backend
         self.feedback = FeedbackStore()
         self.recent = RecentStore()
+        self.ui_state = UiStateStore()
         self._last_query = ""
 
         self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
@@ -65,6 +66,7 @@ class MainWindow(QMainWindow):
 
         # 接线
         self.home.submitted.connect(self.do_search)
+        self.home.language_changed.connect(self.on_language_changed)
         self.results.back_requested.connect(self.go_home)
         self.results.search_again.connect(self.do_search)
         self.results.entry_chosen.connect(self.open_entry)
@@ -80,6 +82,7 @@ class MainWindow(QMainWindow):
         self.transitions = ScreenTransitions(self.stack)
 
         self.home.set_recent(self.recent.load())
+        self._load_languages()
         self._update_status()
         self.home.focus_input()
 
@@ -108,11 +111,30 @@ class MainWindow(QMainWindow):
             self.results.input.setFocus()
             self.results.input.selectAll()
 
+    # ---------- 语言筛选 ----------
+    def _load_languages(self) -> None:
+        """下拉框内容来自后端 stats；默认选中上次用的语言。"""
+        try:
+            stats = self.backend.stats()
+        except Exception:
+            return
+        saved = self.ui_state.get("language", "")
+        langs = list(stats.languages)
+        self.home.set_languages(langs, saved if any(l == saved for l, _ in langs) else "")
+
+    def on_language_changed(self, language: str) -> None:
+        self.ui_state.set("language", language)
+        self._update_status()
+        # 已经在看结果，就按新语言重搜一遍，别让界面停在旧结果上
+        if self.stack.currentIndex() in (PAGE_RESULTS, PAGE_DETAIL) and self._last_query:
+            self.do_search(self._last_query)
+
     def go_home(self) -> None:
         self.transitions.goto(PAGE_HOME, forward=False)
         self.transitions = ScreenTransitions(self.stack)
 
         self.home.set_recent(self.recent.load())
+        self._load_languages()
         self.home.focus_input()
 
     def go_results(self) -> None:
@@ -131,7 +153,7 @@ class MainWindow(QMainWindow):
         if not q:
             return
         self._last_query = q
-        resp = self.backend.search(q, limit=8)
+        resp = self.backend.search(q, limit=8, language=self.home.current_language())
         self.results.show_response(resp)
         self.transitions.goto(PAGE_RESULTS, forward=True)
         self.recent.add(q)

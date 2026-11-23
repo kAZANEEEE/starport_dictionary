@@ -118,3 +118,34 @@ class RecentStore:
             self.path.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
         except OSError:
             log.exception("写最近搜索失败")
+
+
+class UiStateStore:
+    """记住界面上的小选择（目前只有语言筛选）。放 data/ 下，不涉及隐私。"""
+
+    def __init__(self, path: Path | None = None) -> None:
+        from starport_dictionary.paths import data_root
+
+        self.path = Path(path) if path else data_root() / "ui_state.json"
+
+    def _load(self) -> dict:
+        if not self.path.is_file():
+            return {}
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def get(self, key: str, default: str = "") -> str:
+        v = self._load().get(key)
+        return str(v) if v is not None else default
+
+    def set(self, key: str, value: str) -> None:
+        data = self._load()
+        data[key] = value
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            log.exception("写界面状态失败")

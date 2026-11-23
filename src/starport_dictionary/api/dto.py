@@ -123,6 +123,7 @@ class SearchResponse:
     query: str
     hits: tuple[HitDTO, ...] = ()
     backend: str = "local"          # 哪个后端给的（local / rust / ai）
+    language: str = ""              # 本次生效的语言筛选（"" = 全部）
     intent: str = ""                # 有 AI 时才有值；V0.1 恒为空
     ambiguous: bool = False
 
@@ -147,3 +148,4 @@ class LibraryStats:
     module_count: int = 0
     pack_count: int = 0
     errors: tuple[str, ...] = field(default_factory=tuple)
+    languages: tuple[tuple[str, int], ...] = ()   # (语言, 条数)，按条数降序

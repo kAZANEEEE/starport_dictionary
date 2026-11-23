@@ -11,6 +11,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -97,6 +98,7 @@ class IdLegend(QWidget):
 
 class HomeView(QWidget):
     submitted = Signal(str)
+    language_changed = Signal(str)      # "" = 全部
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -118,6 +120,14 @@ class HomeView(QWidget):
         self.stats = QLabel("", self)
         self.stats.setObjectName("Mono")
         top.addWidget(self.stats)
+
+        top.addSpacing(14)
+        self.lang_box = QComboBox(self)
+        self.lang_box.setObjectName("LangBox")
+        self.lang_box.setToolTip("只在这个语言里搜索（会记住你的选择）")
+        self.lang_box.setCursor(Qt.PointingHandCursor)
+        self.lang_box.currentIndexChanged.connect(self._on_language)
+        top.addWidget(self.lang_box)
         root.addLayout(top)
         root.addSpacing(46)
 
@@ -209,6 +219,25 @@ class HomeView(QWidget):
     def focus_input(self) -> None:
         self.input.setFocus()
         self.input.selectAll()
+
+    # ---- 语言筛选 ----
+    def set_languages(self, items: list[tuple[str, int]], current: str = "") -> None:
+        """items: [(语言, 条数)]；current 是上次选的语言（"" = 全部）。"""
+        self.lang_box.blockSignals(True)
+        self.lang_box.clear()
+        total = sum(n for _, n in items)
+        self.lang_box.addItem(f"全部（{total}）", "")
+        for lang, n in items:
+            self.lang_box.addItem(f"{lang}（{n}）", lang)
+        idx = self.lang_box.findData(current) if current else 0
+        self.lang_box.setCurrentIndex(idx if idx >= 0 else 0)
+        self.lang_box.blockSignals(False)
+
+    def current_language(self) -> str:
+        return self.lang_box.currentData() or ""
+
+    def _on_language(self, _index: int) -> None:
+        self.language_changed.emit(self.current_language())
 
     def set_stats(self, text: str) -> None:
         self.stats.setText(text)
@@ -324,7 +353,8 @@ class ResultsView(QWidget):
         self._clear(self.others_box)
 
         if not resp.has_results:
-            self.meta.setText(f"0 RESULTS / 没有找到「{resp.query}」")
+            lang_tag = (resp.language or "all").upper()
+            self.meta.setText(f"{lang_tag} · 0 RESULTS / 没有找到「{resp.query}」")
             empty = QLabel(
                 "换个说法：描述「想做什么」，而不是「叫什么」。\n"
                 "例如：把文件读成字符串 · 去掉列表里重复的 · 发一个网络请求 · 判断文件后缀",
@@ -340,7 +370,8 @@ class ResultsView(QWidget):
         self.kbd_hint.setVisible(True)
         best = resp.best
         self._shown_entry_id = best.entry_id
-        self.meta.setText(f"{len(resp.hits):02d} RESULTS / 「{resp.query}」")
+        lang_tag = (resp.language or "all").upper()
+        self.meta.setText(f"{lang_tag} · {len(resp.hits):02d} RESULTS / 「{resp.query}」")
 
         head = QHBoxLayout()
         head.setSpacing(12)

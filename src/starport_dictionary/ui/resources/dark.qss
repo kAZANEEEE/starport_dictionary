@@ -415,3 +415,32 @@ QToolTip {
     color: #8B857C;
     letter-spacing: 0.5px;
 }
+
+
+/* 语言下拉框：等宽小字，和全站标签同一套语法 */
+QComboBox#LangBox {
+    background-color: #111113;
+    border: 1px solid #26262A;
+    border-radius: 2px;
+    padding: 3px 8px;
+    color: #C9C6BF;
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 11px;
+    min-width: 96px;
+}
+QComboBox#LangBox:hover {
+    border-color: #C8A464;
+    color: #E9E7E2;
+}
+QComboBox#LangBox::drop-down {
+    border: none;
+    width: 14px;
+}
+QComboBox#LangBox QAbstractItemView {
+    background-color: #111113;
+    border: 1px solid #3C3C42;
+    color: #E9E7E2;
+    selection-background-color: #7E6A45;
+    selection-color: #0B0B0C;
+    outline: none;
+}

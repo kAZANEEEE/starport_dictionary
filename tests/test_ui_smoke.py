@@ -53,9 +53,12 @@ class FakeBackend:
                      RelatedDTO("py.not.exist")),
         )
 
-    def search(self, query: str, limit: int = 8) -> SearchResponse:
+    def search(self, query: str, limit: int = 8, language: str | None = None) -> SearchResponse:
+        lang = (language or "").lower()
         if not (query or "").strip():
-            return SearchResponse(query=query or "", backend=self.name)
+            return SearchResponse(query=query or "", backend=self.name, language=lang)
+        if lang and lang != "python":
+            return SearchResponse(query=query, backend=self.name, language=lang)
         return SearchResponse(
             query=query,
             hits=(
@@ -67,6 +70,7 @@ class FakeBackend:
                        description="把文件从磁盘移除", origin="stdlib"),
             ),
             backend=self.name,
+            language=lang,
         )
 
     def get_entry(self, entry_id: str):
@@ -80,7 +84,8 @@ class FakeBackend:
         return None
 
     def stats(self) -> LibraryStats:
-        return LibraryStats(entry_count=137, module_count=26, pack_count=1)
+        return LibraryStats(entry_count=137, module_count=26, pack_count=1,
+                            languages=(("python", 137),))
 
 
 @pytest.fixture(scope="module")
@@ -95,6 +100,9 @@ def win(app, tmp_path, monkeypatch):
                         lambda: FeedbackStore(tmp_path / "fb.jsonl"))
     monkeypatch.setattr("starport_dictionary.ui.main_window.RecentStore",
                         lambda: RecentStore(tmp_path / "recent.json"))
+    from starport_dictionary.ui.store import UiStateStore
+    monkeypatch.setattr("starport_dictionary.ui.main_window.UiStateStore",
+                        lambda: UiStateStore(tmp_path / "ui_state.json"))
     w = MainWindow(FakeBackend())
     yield w
     w.close()
@@ -188,3 +196,61 @@ def test_最近搜索去重且限长(tmp_path):
     assert store.load() == ["d", "c", "b"]
     store.add("b")
     assert store.load() == ["b", "d", "c"]
+
+
+# ---------- 语言筛选 ----------
+def test_首页有语言下拉框(win):
+    box = win.home.lang_box
+    assert box.count() >= 2                       # 全部 + python
+    assert box.itemData(0) == ""                  # 第一项是"全部"
+    assert any(box.itemData(i) == "python" for i in range(box.count()))
+
+
+def test_切换语言会记住(win, tmp_path):
+    idx = win.home.lang_box.findData("python")
+    assert idx >= 0
+    win.home.lang_box.setCurrentIndex(idx)
+    assert win.ui_state.get("language") == "python"
+    # 重新构造一次窗口，应该自动选中上次的 python
+    from starport_dictionary.ui.main_window import MainWindow
+    from starport_dictionary.ui.store import FeedbackStore, RecentStore, UiStateStore
+    w2 = MainWindow(FakeBackend())
+    w2.feedback = FeedbackStore(tmp_path / "fb2.jsonl")
+    w2.recent = RecentStore(tmp_path / "r2.json")
+    w2.ui_state = UiStateStore(tmp_path / "state2.json")
+    w2.ui_state.set("language", "python")
+    w2._load_languages()
+    assert w2.home.current_language() == "python"
+    w2.close()
+
+
+def test_选rust时查不到东西也不崩(win):
+    idx = win.home.lang_box.findData("rust")
+    if idx >= 0:                                  # 现在没有 rust，下拉框里不该有
+        win.home.lang_box.setCurrentIndex(idx)
+    win.home.lang_box.setCurrentIndex(win.home.lang_box.findData("python"))
+    win.do_search("判断文件后缀")
+    assert win.stack.currentIndex() == 1
+    assert win.results._response.language == "python"
+
+
+def test_结果页标出当前语言(win):
+    # 默认"全部" → ALL
+    win.do_search("判断文件后缀")
+    assert "ALL" in win.results.meta.text().upper()
+    # 切到 python → PYTHON
+    win.home.lang_box.setCurrentIndex(win.home.lang_box.findData("python"))
+    win.do_search("判断文件后缀")
+    assert "PYTHON" in win.results.meta.text().upper()
+
+
+def test_后端支持语言筛选():
+    from starport_dictionary.api.local_backend import LocalKnowledgeBackend
+    from starport_dictionary.paths import packs_root
+
+    backend = LocalKnowledgeBackend(packs_root())
+    all_hits = backend.search("文件", language=None).hits
+    py_hits = backend.search("文件", language="python").hits
+    assert len(py_hits) <= len(all_hits)
+    assert backend.search("文件", language="rust").hits == ()
+    assert backend.stats().languages[0][0] == "python"

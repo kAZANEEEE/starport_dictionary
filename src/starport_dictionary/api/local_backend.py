@@ -59,16 +59,22 @@ class LocalKnowledgeBackend:
         log.info("载入 %d 条知识条目", len(self._entries))
 
     # ---------- 协议实现 ----------
-    def search(self, query: str, limit: int | None = None) -> SearchResponse:
+    def search(self, query: str, limit: int | None = None,
+               language: str | None = None) -> SearchResponse:
         text = (query or "").strip()
+        lang = (language or "").strip().lower()
         if not text:
-            return SearchResponse(query=query or "", backend=self.name)
+            return SearchResponse(query=query or "", backend=self.name, language=lang)
+
+        pool = self._entries
+        if lang:
+            pool = [e for e in pool if (getattr(e, "language", "") or "").lower() == lang]
 
         try:
-            hits = _baseline_search(text, self._entries, limit=limit or self._default_limit)
+            hits = _baseline_search(text, pool, limit=limit or self._default_limit)
         except Exception:
             log.exception("检索失败：%s", text)
-            return SearchResponse(query=text, backend=self.name)
+            return SearchResponse(query=text, backend=self.name, language=lang)
 
         dtos = tuple(
             HitDTO(
@@ -81,7 +87,7 @@ class LocalKnowledgeBackend:
             )
             for h in hits
         )
-        return SearchResponse(query=text, hits=dtos, backend=self.name)
+        return SearchResponse(query=text, hits=dtos, backend=self.name, language=lang)
 
     def get_entry(self, entry_id: str) -> EntryDTO | None:
         entry = self._by_id.get(entry_id)
@@ -92,11 +98,17 @@ class LocalKnowledgeBackend:
     def stats(self) -> LibraryStats:
         modules = {getattr(e, "module", "") for e in self._entries}
         modules.discard("")
+        langs: dict[str, int] = {}
+        for e in self._entries:
+            key = (getattr(e, "language", "") or "unknown").lower()
+            langs[key] = langs.get(key, 0) + 1
+        ordered = tuple(sorted(langs.items(), key=lambda kv: (-kv[1], kv[0])))
         return LibraryStats(
             entry_count=len(self._entries),
             module_count=len(modules),
             pack_count=len(list(self._packs_root.glob("*/manifest.json"))),
             errors=tuple(self._errors),
+            languages=ordered,
         )
 
     # ---------- Entry → DTO ----------
