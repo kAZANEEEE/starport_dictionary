@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import time
@@ -55,6 +56,20 @@ def main() -> int:
     do_push = "--push" in sys.argv
     t_start = time.time()
 
+    # ---------- 4. 同步 manifest 的 entry_count ----------
+    step("0/5 同步各包 manifest.entry_count")
+    total_entries = 0
+    for manifest in sorted(PACKS.glob("*/manifest.json")):
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        n = len(list((manifest.parent / "entries").glob("*.md")))
+        total_entries += n
+        if data.get("entry_count") != n:
+            data["entry_count"] = n
+            manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"   {manifest.parent.name}: {n} 条（已更新）")
+        else:
+            print(f"   {manifest.parent.name}: {n} 条（无变化）")
+
     # ---------- 1. 条目校验（含 Rust 编译运行） ----------
     step("1/5 校验：逐条真跑代码")
     code, out = run([sys.executable, "tools/verify_entries.py"])
@@ -87,7 +102,9 @@ def main() -> int:
     if code != 0:
         print(f"{RED}测试没全绿，中止{END}")
         return 1
-    print(f"  {GREEN}测试通过{END}")
+    m = re.search(r"召回@(\d+)：\d+/\d+ = ([\d.]+)%", out)
+    recall = f"召回@{m.group(1)} = {m.group(2)}%" if m else "召回数字未取到"
+    print(f"  {GREEN}测试通过{END}  {DIM}{recall}{END}")
 
     # ---------- 3. 目录与词表文档 ----------
     step("3/5 生成 CATALOG 与词表文档")
@@ -100,20 +117,6 @@ def main() -> int:
             print(f"{RED}{tool} 失败{END}\n{out[-800:]}")
             return 1
     print(f"  {GREEN}生成完成{END}")
-
-    # ---------- 4. 同步 manifest 的 entry_count ----------
-    step("4/5 同步各包 manifest.entry_count")
-    total_entries = 0
-    for manifest in sorted(PACKS.glob("*/manifest.json")):
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        n = len(list((manifest.parent / "entries").glob("*.md")))
-        total_entries += n
-        if data.get("entry_count") != n:
-            data["entry_count"] = n
-            manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            print(f"   {manifest.parent.name}: {n} 条（已更新）")
-        else:
-            print(f"   {manifest.parent.name}: {n} 条（无变化）")
 
     # ---------- 5. 提交 ----------
     step("5/5 提交")
