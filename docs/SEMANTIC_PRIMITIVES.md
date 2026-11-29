@@ -3,7 +3,7 @@
 > 由 `tools/gen_primitives_doc.py` 从 `src/starport_dictionary/knowledge/primitives.py` 生成。
 > 要改就改那个 .py 文件，然后重跑脚本。手改这份会在下次生成时被覆盖。
 
-## Object（46 个）
+## Object（48 个）
 
 | ID | 标准名称 | 别名 | 说明 |
 |---|---|---|---|
@@ -53,6 +53,8 @@
 | `cli.args` | 命令行参数 | 命令行参数、参数、启动参数、argv、argparse | 程序启动时从命令行传进来的值 |
 | `type.annotation` | 类型标注 | 类型标注、类型提示、注解、typing、annotation | 写在函数和变量上的类型说明，供人和工具检查 |
 | `program.external` | 外部程序 | 子进程、命令行、subprocess、外部命令 | 由当前程序启动的另一个程序 |
+| `option.value` | 可选值 | Option、Some、None 兜底、可能为空的值、option | Rust 的 Option<T>：一个位置要么有值（Some），要么明确为空（None）。Python 用 None 表示空，但不强制调用方处理，语义不同 |
+| `result.value` | 结果值 | Result、Ok、Err、可能失败的值、result | Rust 的 Result<T, E>：成功是 Ok(T)、失败是 Err(E)，失败是返回值而不是异常；Python 用异常表达失败，语义不同 |
 
 ## Action（12 个）
 

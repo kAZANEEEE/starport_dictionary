@@ -114,6 +114,7 @@ class HitDTO:
     matched_terms: tuple[str, ...] = ()
     description: str = ""      # 一句话效果，候选行要显示它
     origin: str = ""           # builtin / stdlib / thirdparty
+    language: str = ""         # 这条结果属于哪个语言（python / rust）
 
 
 @dataclass(frozen=True)

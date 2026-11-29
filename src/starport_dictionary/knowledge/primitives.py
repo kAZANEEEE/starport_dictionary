@@ -244,6 +244,18 @@ OBJECTS: dict[str, tuple[str, tuple[str, ...], str]] = {
         ("子进程", "命令行", "subprocess", "外部命令"),
         "由当前程序启动的另一个程序",
     ),
+    "option.value": (
+        "可选值",
+        ("Option", "Some", "None 兜底", "可能为空的值", "option"),
+        "Rust 的 Option<T>：一个位置要么有值（Some），要么明确为空（None）。"
+        "Python 用 None 表示空，但不强制调用方处理，语义不同",
+    ),
+    "result.value": (
+        "结果值",
+        ("Result", "Ok", "Err", "可能失败的值", "result"),
+        "Rust 的 Result<T, E>：成功是 Ok(T)、失败是 Err(E)，失败是返回值而不是异常；"
+        "Python 用异常表达失败，语义不同",
+    ),
 }
 
 ACTIONS: dict[str, tuple[str, tuple[str, ...], str]] = {

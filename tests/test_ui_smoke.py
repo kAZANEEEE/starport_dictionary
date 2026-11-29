@@ -252,5 +252,6 @@ def test_后端支持语言筛选():
     all_hits = backend.search("文件", language=None).hits
     py_hits = backend.search("文件", language="python").hits
     assert len(py_hits) <= len(all_hits)
-    assert backend.search("文件", language="rust").hits == ()
+    rust_hits = backend.search("文件", language="rust").hits
+    assert all(h.language == "rust" for h in rust_hits), "语言筛选返回了别的语言的条目"
     assert backend.stats().languages[0][0] == "python"

@@ -3,30 +3,40 @@
 > 由 `tools/gen_catalog.py` 从条目头生成。改条目内容或加条目后重跑脚本。
 > 手改这份会在下次生成时被覆盖。
 
-**共 137 条**
+**共 157 条**
 
 | 层 | 条数 |
 |---|---|
-| 内置能力（不用 import） | 56 |
-| 标准库（要 import） | 74 |
+| 内置能力（不用 import） | 66 |
+| 标准库（要 import） | 84 |
 | 第三方库（要 pip 装） | 7 |
 
-## 内置能力（不用 import） — 56 条
+## 内置能力（不用 import） — 66 条
 
 _Python 自带，直接写就行_
 
-### builtins — 8 条
+### builtins — 18 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
 | `builtins.open()` | 逐行读取大文件 | 输入文件路径，逐行产出内容（含行尾换行符），内存占用与文件大小无关 | — | `py.fs.open_with` |
+| `dict(zip(keys, values))` | 两个列表合成字典 | 把两个等长列表按位置配对成一个字典 | — | `py.list.to_dict` |
 | `enumerate` | 遍历时带上下标 | 输入可迭代对象，输出「(序号, 元素)」对；序号默认从 0 开始，可用 `start=` 改 | — | `py.list.enumerate` |
+| `filter(None, items)` | 去掉列表里的空值 | 删掉列表里所有“假值”（`None`、`0`、`''`、`[]`、`False`）只留真值 | — | `py.list.remove_falsy` |
+| `for + try/except` | 失败后重试若干次 | 把一次可能失败的操作包在循环里，失败就等一会再试，超过次数就放弃 | `import time` | `py.exceptions.retry` |
+| `heapq.nlargest / sorted` | 取最大的前几个元素 | 从一个序列里取出最大的 k 个元素，按从大到小排列 | `import heapq` | `py.list.top_k` |
 | `raise` | 主动抛出异常 | 输入一个异常对象，输出「立刻中断当前函数」；调用方要么接住，要么继续往上抛 | — | `py.exceptions.raise` |
+| `re.sub / split+join` | 去掉字符串里所有空白 | 把字符串中所有空白字符（空格、制表符、换行）全部删掉，不只是首尾 | — | `py.string.strip_all_whitespace` |
+| `str[::-1]` | 反转字符串 | 把字符串里的字符顺序整个倒过来 | — | `py.string.reverse` |
+| `str[start:end:step]` | 截取字符串的一部分 | 用切片取字符串中的一段，返回新字符串 | — | `py.string.slice` |
 | `sum() / max() / min()` | 求和 / 最大 / 最小 | 输入一组数，输出总和 / 最大值 / 最小值；**空序列求 sum 得 0，求 max/min 抛 `ValueError`** | — | `py.list.sum_max` |
 | `try / except` | 捕获异常 | 输入一段可能出错的代码 + 一个异常类型，出错时接住并执行处理分支；类型不匹配就照常抛出 | — | `py.exceptions.try` |
 | `try / finally` | 无论如何都要执行的清理 | 输入一段代码 + 一段收尾代码，输出「收尾代码一定会跑」；即使中间 `return`、抛异常也都跑 | — | `py.exceptions.finally` |
 | `with ... as（上下文管理器）` | 用 with 自动收尾 | 输入一个「上下文管理器」，输出它的资源对象，并在离开代码块时**自动执行收尾**（即使抛异常） | — | `py.exceptions.with` |
 | `zip` | 同时遍历两个列表 | 输入两个（或多个）可迭代对象，输出「(第一个的第 i 个, 第二个的第 i 个)」这样的元组；**长度不同时按最短的截断** | — | `py.list.zip` |
+| `{k: v for k, v in d.items() if cond}` | 按值筛选字典 | 按值的条件筛选字典，返回新字典 | — | `py.dict.filter_value` |
+| `{v: k for k, v in d.items()}` | 把字典的键和值对调 | 把字典的键和值互换，得到反向的查找表 | — | `py.dict.invert` |
+| `自定义函数` | 把字节数变成可读大小 | 把字节数换算成 KB/MB/GB 并保留一位小数，给人看 | — | `py.fs.human_size` |
 
 ### dict — 9 条
 
@@ -97,7 +107,7 @@ _Python 自带，直接写就行_
 | `str.zfill()` | 数字补零对齐 | 输入字符串 + 目标长度，输出左边补 0 到该长度的新字符串；已够长就原样返回 | — | `py.string.zfill` |
 
 
-## 标准库（要 import） — 74 条
+## 标准库（要 import） — 84 条
 
 _标准库里现成的，import 之后可用_
 
@@ -107,12 +117,15 @@ _标准库里现成的，import 之后可用_
 |---|---|---|---|---|
 | `argparse.ArgumentParser` | 解析命令行参数 | 输入「参数定义」+ 实际的命令行字符串，输出一个带属性的对象（如 `args.name`）；格式不对会自动报错并打印帮助 | `import argparse` | `py.argparse.parse` |
 
-### collections — 3 条
+### collections — 6 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
+| `Counter + Counter` | 合并两个计数字典 | 把两个「元素 → 次数」的字典按元素相加，得到合并后的计数 | `from collections import Counter` | `py.dict.merge_count` |
+| `Counter(text)` | 统计每个字符出现的次数 | 用一个按键计数的容器，统计字符串里每个字符出现的次数 | `from collections import Counter` | `py.string.char_count` |
 | `collections.counter` | 统计每个元素出现几次 | 输入可迭代对象，输出一个“元素 → 次数”的字典，还带取 Top N 的方法 | `from collections import Counter, defaultdict` | `py.collections.counter` |
 | `collections.defaultdict` | 带默认值的字典 | 输入「默认值工厂」，输出一个字典：读不存在的键时**自动建一个默认值并写回字典**，所以能直接 `d[k].append(x)` | `from collections import Counter, defaultdict` | `py.collections.defaultdict` |
+| `collections.deque` | 用 deque 做队列或栈 | 双端队列：两端插入/删除都是常数时间，适合队列、栈和「只留最近 N 条」的场景 | `from collections import deque` | `py.collections.deque` |
 | `collections.namedtuple` | 具名元组 | 输入「类型名 + 字段名列表」，输出一个类：实例既能按下标取，也能按字段名取；**不可变** | `from collections import namedtuple` | `py.collections.namedtuple` |
 
 ### dataclasses — 1 条
@@ -133,11 +146,12 @@ _标准库里现成的，import 之后可用_
 | `datetime.parse` | 把字符串解析成时间 | 输入日期时间字符串 + 格式串，输出 `datetime` 对象；格式对不上就抛 `ValueError` | `from datetime import datetime` | `py.datetime.parse` |
 | `datetime.weekday() / isoweekday()` | 判断星期几 | 输入一个日期，输出它是周几的数字；中文名字要自己映射（标准库不内置中文星期） | `from datetime import datetime` | `py.datetime.weekday` |
 
-### functools — 1 条
+### functools — 2 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
 | `functools.lru_cache` | 缓存函数结果 | 输入一个函数，输出「带记忆的同款函数」：参数相同就直接返回上次结果，不重新执行；`cache_info()` 能看到命中情况 | `from functools import lru_cache` | `py.functools.lru_cache` |
+| `functools.reduce` | 用 reduce 把序列归约成一个值 | 用一个二元函数，把序列从头到尾累积成一个结果 | `from functools import reduce` | `py.functools.reduce` |
 
 ### hashlib — 1 条
 
@@ -145,19 +159,23 @@ _标准库里现成的，import 之后可用_
 |---|---|---|---|---|
 | `hashlib.sha256()` | 计算文件哈希 | 算文件的指纹（MD5 或 SHA256），用来判断内容是否一致、有没有被改动 | `import hashlib` | `py.hash.digest` |
 
-### itertools — 2 条
+### itertools — 5 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
+| `groupby(sorted(items, key=...), key=...)` | 按某个字段分组 | 把序列按某个键分成若干组，得到「键 → 元素列表」的字典 | `from itertools import groupby` | `py.list.group_by` |
 | `itertools.chain` | 串联多个列表一起处理 | 输入若干个可迭代对象，输出一条「依次取完所有元素」的流水线；**不复制数据** | `from itertools import chain` | `py.itertools.chain` |
+| `itertools.combinations` | 从序列里取所有组合 | 枚举从序列中取 r 个元素的所有组合，不考虑顺序 | `from itertools import combinations` | `py.itertools.combinations` |
+| `itertools.pairwise` | 相邻元素两两求和 | 把序列里相邻的两个元素配成对，逐个求和 | `import itertools` | `py.list.pairwise_sum` |
 | `itertools.product` | 生成所有组合（笛卡尔积） | 输入两个（或多个）可迭代对象，输出「每种搭配都出现一次」的元组序列；总数 = 各列表长度的乘积 | `from itertools import product` | `py.itertools.product` |
 
-### json — 5 条
+### json — 6 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
 | `json.dump()` | 把数据写成 JSON 文件 | 输入 Python 对象 + 文件对象，把 JSON 文本写进文件；**`ensure_ascii=False` 才能保住中文** | `import json` | `py.json.write` |
 | `json.dumps` | 转成 JSON 字符串 | 输入字典/列表，输出 JSON 文本；要写文件用 `json.dump`（不带 s） | `import json` | `py.json.dumps` |
+| `json.dumps(sort_keys=True)` | 输出按键排序的 JSON | 序列化时把字典的键按字母顺序排列，让输出稳定可比对 | `import json` | `py.json.sort_keys` |
 | `json.load()` | 读取 JSON 文件 | 把 JSON 文件解析成 Python 的字典或列表 | `import json` | `py.json.read` |
 | `json.loads` | 从字符串解析 JSON | 输入一段 JSON 文本，输出对应的 Python 对象（dict / list）；格式不合法抛 `JSONDecodeError` | `import json` | `py.json.loads` |
 | `链式 .get() 取嵌套字段` | 安全地取嵌套字段 | 输入一串字段名，逐层往下取；**中间缺任何一层就返回兜底值，而不是抛异常** | `import json` | `py.json.get_nested` |
@@ -170,7 +188,7 @@ _标准库里现成的，import 之后可用_
 | `logging.exception()` | 记录异常堆栈到日志 | 输入一条说明，输出日志行 + **完整异常堆栈**；必须在 `except` 块里调用才有效 | `import logging` | `py.logging.exception` |
 | `logging.handlers.RotatingFileHandler` | 把日志写进文件 | 输入日志消息，输出到文件（可同时输出到控制台）；文件超过大小会自动切分 | `import logging` | `py.logging.file` |
 
-### os — 13 条
+### os — 14 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
@@ -178,6 +196,7 @@ _标准库里现成的，import 之后可用_
 | `os.environ` | 列出所有环境变量 | 输入无（`os.environ` 本身就是映射对象），输出「变量名 → 字符串值」的完整列表 | `import os` | `py.os.env_all` |
 | `os.getcwd` | 获取当前工作目录 | 问程序“我现在站在哪个目录” | `import os` | `py.os.getcwd` |
 | `os.getenv` | 读取环境变量 | 输入变量名，输出它的值（字符串）；不存在时返回 `None` 或你给的默认值 | `import os` | `py.os.getenv` |
+| `os.kill / Process.terminate` | 结束一个进程 | 按进程号给进程发信号，默认要求它退出 | `import os, signal` | `py.os.kill_process` |
 | `os.listdir` | 列出目录里的东西 | 拿到一个目录下的所有条目名（文件和子目录混在一起，**不含子目录里的内容**） | `import os` | `py.os.listdir` |
 | `os.makedirs` | 创建目录（含上级） | 建目录 | `import os` | `py.os.makedirs` |
 | `os.path.getmtime()` | 取文件修改时间 | 输入文件路径，输出时间戳（浮点秒数）；配合 `datetime.fromtimestamp` 变成人能看的时间 | `import os` | `py.os.get_mtime` |
@@ -230,12 +249,13 @@ _标准库里现成的，import 之后可用_
 |---|---|---|---|---|
 | `socket.create_connection()` | 检查网络能不能连上 | 尝试和某个地址的某个端口建立 TCP 连接，用“成不成功”判断可达性 | `import socket` | `py.net.check_connection` |
 
-### sqlite3 — 15 条
+### sqlite3 — 16 条
 
 | 全名 | 中文名 | 一句话效果 | 要写的 import | id |
 |---|---|---|---|---|
 | `CREATE INDEX` | 给字段建索引 | 输入表名 + 列名，建立一个「值的排好序的对照表」，之后按这列查询不用扫全表 | `import sqlite3` | `py.sqlite.create_index` |
 | `DROP TABLE` | 删除表 | 输入表名，把整张表（结构 + 所有数据）从数据库删掉；只想清数据不删表用 `DELETE FROM 表` | `import sqlite3` | `py.sqlite.drop_table` |
+| `INSERT ... ON CONFLICT DO UPDATE` | 存在就更新，不存在就插入 | 一条 SQL 完成“有则更新、无则插入”，不会产生重复行 | `import sqlite3` | `py.sqlite.upsert` |
 | `SELECT ... LIMIT ? OFFSET ?` | 分页查询 | 输入「每页几条 + 跳过几条」，输出这一页的数据；**必须配 `ORDER BY`**，否则每次翻页顺序都可能变 | `import sqlite3` | `py.sqlite.pagination` |
 | `SELECT COUNT(*)` | 统计表里有多少行 | 输入表名（可带条件），输出行数；只返回一个数字，不把数据取出来 | `import sqlite3` | `py.sqlite.count_rows` |
 | `UPDATE ... SET a=?, b=?` | 一次更新多列 | 输入「列 = ?」的多组赋值 + 条件，一条 SQL 改多个字段；**没写的列保持原值** | `import sqlite3` | `py.sqlite.update_multi` |

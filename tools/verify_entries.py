@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """粗糙版验证器：把每条知识条目里的「推荐代码」真跑一遍，只回答一件事——挂没挂。
 
 刻意不做的事（等条目过百再说）：
@@ -64,6 +64,47 @@ def run_code(code: str) -> tuple[str, str]:
         return "fail", err[-1] if err else f"退出码 {proc.returncode}"
 
 
+def find_rustc() -> str | None:
+    """找 rustc：先看 PATH，再看 ~/.cargo/bin。"""
+    import shutil
+    from pathlib import Path as _P
+
+    exe = shutil.which("rustc")
+    if exe:
+        return exe
+    cand = _P.home() / ".cargo" / "bin" / "rustc.exe"
+    return str(cand) if cand.is_file() else None
+
+
+def run_rust(code: str) -> tuple[str, str]:
+    """编译并运行一段 Rust 代码（每个条目都是完整 fn main 程序）。"""
+    rustc = find_rustc()
+    if rustc is None:
+        return "skip", "没有 rustc，跳过 Rust 条目"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "main.rs"
+        exe = Path(tmp) / "main.exe"
+        src.write_text(code, encoding="utf-8")
+        build = subprocess.run(
+            [rustc, "--edition", "2021", "-O", "-o", str(exe), str(src)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
+        )
+        if build.returncode != 0:
+            err = [ln for ln in build.stderr.splitlines() if ln.strip().startswith("error")]
+            return "fail", err[0][:200] if err else "编译失败"
+        try:
+            proc = subprocess.run(
+                [str(exe)], capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=10,
+            )
+        except subprocess.TimeoutExpired:
+            return "fail", "运行超时（10 秒）"
+        if proc.returncode == 0:
+            return "ok", ""
+        return "fail", (proc.stderr.splitlines() or ["非零退出码"])[0][:200]
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -75,7 +116,10 @@ def main() -> int:
 
     results = []
     for entry in entries:
-        verdict, detail = run_code(entry.code)
+        if getattr(entry, "language", "") == "rust":
+            verdict, detail = run_rust(entry.code)
+        else:
+            verdict, detail = run_code(entry.code)
         results.append(
             {
                 "id": entry.id,
