@@ -1,41 +1,114 @@
-r"""主题 token。
-
-2026-11-22 重做（朋友说"一股 AI 味"，量化后确认）：
-旧版 53 个颜色、7 档圆角、12 个圆角盒子、紫色霓虹强调 → 标准 AI slop 指纹。
-新版方向：**冷纸工程手册**。
-  - 近黑底 + 暖白字（不是冷白，眼睛不刺）
-  - 唯一强调色是**黄铜**（一条细线、一个标签），不再用紫色发光
-  - 圆角只有 1 档 2px；不用阴影、不用渐变、不用发光
-  - 层级靠字号/字重/间距/细线，不靠更多的框和颜色
-  - 拉丁标签与编号一律等宽大写 + 字距，中文正文用系统黑体
-
-改这里要同步改 resources/dark.qss（QSS 不支持变量，所以两份并行维护）。
-"""
+r"""Starport 观测台星图主题：低亮度星点、坐标航线与黄铜航标。"""
 
 from __future__ import annotations
 
 import random
+import re
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
-# ---------------- 颜色（12 个，旧版 53 个） ----------------
-BG = "#0B0B0C"          # 页面底
-SURFACE = "#111113"     # 比底色亮一档，用来做"当前行"
-SURFACE_2 = "#151517"   # 再亮一档（hover）
-LINE = "#26262A"        # 细线
-LINE_STRONG = "#3C3C42" # 需要分开时的一条更明显的线
-TEXT = "#E9E7E2"        # 正文（暖白）
-TEXT_2 = "#A6A29A"      # 次要
-TEXT_3 = "#8B857C"      # 标签、提示（对比度 ≥4.5:1，11px 也能读）
-TEXT_4 = "#6E6A64"      # 只用于极弱的装饰性文字
-ACCENT = "#C8A464"      # 黄铜——全站唯一的彩色
-ACCENT_DIM = "#7E6A45"  # 黄铜的暗版，用于极小的标记
-OK = "#8FAE63"          # 对（橄榄绿，不是霓虹薄荷）
-BAD = "#B8634F"         # 不对（铁锈红）
-CODE_BG = "#0E0E10"
+# ---------------- 颜色：蓝黑底、雾灰文字、单一黄铜航标 ----------------
+BG = "#090E14"
+SURFACE = "#111820"
+SURFACE_2 = "#19232D"
+LINE = "#29343D"
+LINE_STRONG = "#424E58"
+TEXT = "#E5E3DC"
+TEXT_2 = "#A5ADB0"
+TEXT_3 = "#7D8B92"
+TEXT_4 = "#59666E"
+ACCENT = "#B9A16A"
+ACCENT_DIM = "#756543"
+OK = "#8DAA90"
+BAD = "#BA786F"
+CODE_BG = "#0C131A"
+
+DEFAULT_ACCENT = "#B9A16A"
+ACCENT_PRESETS = {
+    "黄铜": "#B9A16A",
+    "海雾蓝": "#7896A5",
+    "矿石绿": "#82977F",
+    "港湾陶土": "#B47D70",
+}
+_ACTIVE_MODE = "dark"
+_ACTIVE_ACCENT = DEFAULT_ACCENT
+
+_DARK_COLORS = {
+    "BG": BG, "SURFACE": SURFACE, "SURFACE_2": "#151D25",
+    "LINE": LINE, "LINE_STRONG": LINE_STRONG,
+    "TEXT": TEXT, "TEXT_2": TEXT_2, "TEXT_3": TEXT_3, "TEXT_4": TEXT_4,
+    "CODE_BG": CODE_BG, "OK": OK, "BAD": BAD,
+}
+_LIGHT_COLORS = {
+    "BG": "#F0F2EF", "SURFACE": "#F8F9F6", "SURFACE_2": "#E8ECE8",
+    "LINE": "#D1D8D3", "LINE_STRONG": "#AAB5AE",
+    "TEXT": "#202926", "TEXT_2": "#4D5A55", "TEXT_3": "#65736D", "TEXT_4": "#78847F",
+    "CODE_BG": "#E9EDE9", "OK": "#557452", "BAD": "#A34F43",
+}
+
+
+def active_theme() -> tuple[str, str]:
+    return _ACTIVE_MODE, _ACTIVE_ACCENT
+
+
+def set_active_theme(mode: str, accent: str) -> None:
+    global _ACTIVE_MODE, _ACTIVE_ACCENT
+    _ACTIVE_MODE = mode if mode in {"dark", "light"} else "dark"
+    _ACTIVE_ACCENT = accent if re.fullmatch(r"#[0-9A-Fa-f]{6}", accent or "") else DEFAULT_ACCENT
+
+
+def theme_color(name: str) -> str:
+    colors = _DARK_COLORS if _ACTIVE_MODE == "dark" else _LIGHT_COLORS
+    if name == "ACCENT":
+        return _active_accent()
+    if name == "ACCENT_DIM":
+        return _active_accent().darker(125).name() if _ACTIVE_MODE == "light" else _active_accent().darker(145).name()
+    return colors.get(name, _DARK_COLORS.get(name, TEXT))
+
+
+def _active_accent() -> QColor:
+    color = QColor(_ACTIVE_ACCENT)
+    return color.darker(140) if _ACTIVE_MODE == "light" else color
+
+
+def render_stylesheet(mode: str = "dark", accent: str = DEFAULT_ACCENT) -> str:
+    """把单份组件样式映射到夜间/白昼主题和当前强调色。"""
+    source = load_stylesheet()
+    if not source:
+        return ""
+    set_active_theme(mode, accent)
+    colors = _DARK_COLORS if _ACTIVE_MODE == "dark" else _LIGHT_COLORS
+    selected_accent = _active_accent()
+    accent_dim = selected_accent.darker(145 if _ACTIVE_MODE == "dark" else 125).name()
+    accent_hover = selected_accent.lighter(112).name() if _ACTIVE_MODE == "dark" else selected_accent.darker(108).name()
+    accent_text = "#E9DDBD" if _ACTIVE_MODE == "dark" else selected_accent.name()
+    token_map = {
+        "#090E14": colors["BG"], "#111820": colors["SURFACE"],
+        "#19232D": colors["SURFACE_2"], "#151D25": colors["SURFACE_2"],
+        "#29343D": colors["LINE"], "#424E58": colors["LINE_STRONG"],
+        "#E5E3DC": colors["TEXT"], "#A5ADB0": colors["TEXT_2"],
+        "#7D8B92": colors["TEXT_3"], "#59666E": colors["TEXT_4"],
+        "#C6C8C4": colors["TEXT_2"], "#62563D": accent_dim,
+        "#0C131A": colors["CODE_BG"], "#0D141B": colors["CODE_BG"],
+        "#B9A16A": selected_accent.name(), "#756543": accent_dim,
+        "#C7AE74": accent_hover, "#C8B17D": accent_hover,
+        "#E9DDBD": accent_text, "#8F7A50": accent_dim,
+        "#8DAA90": colors["OK"], "#9DB49F": colors["OK"],
+        "#BA786F": colors["BAD"], "#C89C88": colors["BAD"],
+        "#201E19": colors["SURFACE_2"], "#465B4B": colors["LINE_STRONG"],
+        "#171F1A": colors["SURFACE"], "#61483F": colors["LINE_STRONG"],
+        "#211B19": colors["SURFACE_2"], "#202A33": colors["SURFACE_2"],
+        "#131C25": colors["SURFACE_2"], "#D2B27A": accent_hover,
+        "#8F7A50": accent_dim,
+    }
+    return re.sub(
+        "|".join(re.escape(key) for key in sorted(token_map, key=len, reverse=True)),
+        lambda match: token_map[match.group(0)],
+        source,
+    )
 
 # ---------------- 字号（7 档） ----------------
 FS_MICRO = 11    # 等宽大写标签
@@ -80,11 +153,7 @@ def load_stylesheet() -> str:
 
 
 class StarfieldBackground(QWidget):
-    """背景：不再画"星空"，只画一层极稀疏的刻度点 + 一条黄铜顶线。
-
-    旧版是满屏星点 + 紫色光带（典型深空模板）。新版把它压成"纸的纹理"：
-    左上角一列淡淡的刻度，暗示仪表盘，而不是装饰。
-    """
+    """安静的导航星图：微弱星点、坐标弧线与一处泊位标记。"""
 
     def __init__(self, parent: QWidget | None = None, count: int = 46) -> None:
         super().__init__(parent)
@@ -97,13 +166,29 @@ class StarfieldBackground(QWidget):
         painter.setRenderHint(QPainter.Antialiasing, False)
         w, h = self.width(), self.height()
 
-        # 极淡的点阵（alpha 很低，只为让纯色底不显得像色块）
+        painter.fillRect(self.rect(), QColor(theme_color("BG")))
+        painter.setRenderHint(QPainter.Antialiasing, True)
         painter.setPen(Qt.NoPen)
         for rx, ry, a in self._dots:
-            painter.setBrush(QColor(233, 231, 226, int(8 + a * 10)))
-            painter.drawRect(int(rx * w), int(ry * h), 1, 1)
+            alpha = int(18 + a * 52)
+            dot = QColor(theme_color("TEXT_2"))
+            dot.setAlpha(alpha)
+            painter.setBrush(dot)
+            radius = 0.6 + a * 0.7
+            painter.drawEllipse(QPointF(rx * w, ry * h), radius, radius)
 
-        # 顶部一条黄铜细线——这是全站唯一的"品牌色出现"
-        painter.setPen(QPen(QColor(200, 164, 100, 70), 1))
-        painter.drawLine(0, 0, w, 0)
+        # 只在边缘留下低对比的坐标弧，内容区保持安静。
+        cx, cy = w * 0.91, h * 0.16
+        grid = QColor(theme_color("TEXT_3"))
+        grid.setAlpha(28)
+        painter.setPen(QPen(grid, 1))
+        painter.drawArc(int(cx - 92), int(cy - 92), 184, 184, 205 * 16, 118 * 16)
+        painter.drawArc(int(cx - 64), int(cy - 64), 128, 128, 210 * 16, 105 * 16)
+        accent = QColor(theme_color("ACCENT"))
+        accent.setAlpha(90)
+        painter.setPen(QPen(accent, 1))
+        painter.drawLine(int(cx - 4), int(cy), int(cx + 4), int(cy))
+        painter.drawLine(int(cx), int(cy - 4), int(cx), int(cy + 4))
+        painter.setPen(QPen(grid, 1, Qt.DashLine))
+        painter.drawLine(int(w * 0.70), int(cy), int(cx - 10), int(cy))
         painter.end()

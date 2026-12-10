@@ -1,446 +1,91 @@
-/* Starport Dictionary —— 冷纸工程手册
-   2026-11-22 重做：干掉紫色霓虹/大圆角/卡片套卡片。
-   规则：圆角只用 2px；不用阴影、渐变、发光；层级靠字号、字重、空间和一条细线。
-   颜色 12 个，字号 7 档——改这里要与 theme.py 同步。 */
-
-QWidget {
-    background-color: transparent;
-    color: #E9E7E2;
-    font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
-    font-size: 13px;
-}
-
-QMainWindow {
-    background-color: #0B0B0C;
-}
-
-#Root, #Home {
-    background-color: #0B0B0C;
-}
-
-QStackedWidget {
-    background-color: transparent;
-}
-
-/* ——— 等宽标签：全站唯一的"工程感"来源 ——— */
-#Label {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    color: #8B857C;
-    letter-spacing: 0.5px;
-}
-
-#Mono {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 12px;
-    color: #A6A29A;
-}
-
-#MonoId {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 12px;
-    color: #8B857C;
-}
-
-/* ——— 品牌行 ——— */
-#Brand {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    color: #A6A29A;
-    letter-spacing: 2px;
-}
-
-#BrandHero {
-    font-size: 32px;
-    font-weight: 600;
-    color: #E9E7E2;
-}
-
-#Tagline {
-    font-size: 13px;
-    color: #A6A29A;
-}
-
-/* ——— 搜索框：页面唯一的大型元素 ——— */
-#SearchInput {
-    background-color: #111113;
-    border: 1px solid #3C3C42;
-    border-radius: 2px;
-    padding: 14px 16px;
-    font-size: 20px;
-    color: #E9E7E2;
-    selection-background-color: #7E6A45;
-}
-#SearchInput:focus {
-    border: 1px solid #C8A464;
-}
-#SearchInput:hover {
-    border: 1px solid #3C3C42;
-}
-
-#SearchSmall {
-    background-color: #111113;
-    border: 1px solid #26262A;
-    border-radius: 2px;
-    padding: 7px 12px;
-    font-size: 13px;
-    color: #E9E7E2;
-    selection-background-color: #7E6A45;
-}
-#SearchSmall:focus {
-    border: 1px solid #C8A464;
-}
-
-/* ——— 刻度尺：搜索框下面那条，呼应"仪表盘" ——— */
-#Ruler {
-    background-color: transparent;
-    border: none;
-    border-top: 1px solid #26262A;
-}
-
-/* ——— 文字层级 ——— */
-#Hero {
-    font-size: 32px;
-    font-weight: 600;
-    color: #E9E7E2;
-}
-
-#CardTitle {
-    font-size: 19px;
-    font-weight: 600;
-    color: #E9E7E2;
-}
-
-#DetailTitle {
-    font-size: 24px;
-    font-weight: 600;
-    color: #E9E7E2;
-}
-
-#RowTitle {
-    font-size: 15px;
-    font-weight: 600;
-    color: #E9E7E2;
-}
-
-#Body {
-    font-size: 13px;
-    color: #C9C6BF;
-}
-
-#Muted {
-    font-size: 12px;
-    color: #A6A29A;
-}
-
-#Hint {
-    font-size: 11px;
-    color: #8B857C;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-}
-
-#SectionTitle {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    color: #8B857C;
-    letter-spacing: 0.5px;
-}
-
-/* ——— 层级标记：不再是彩色圆角徽章，而是等宽小字 + 一条色线 ——— */
-#Badge {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    padding: 1px 0px;
-    border: none;
-    background: transparent;
-    letter-spacing: 0.4px;
-}
-#Badge[level="builtin"] {
-    color: #C8A464;
-}
-#Badge[level="stdlib"] {
-    color: #8FAE63;
-}
-#Badge[level="thirdparty"] {
-    color: #B8634F;
-}
-#Badge[level="unknown"] {
-    color: #8B857C;
-}
-
-/* ——— 行（候选 / 结果）：细线分隔，不是卡片 ——— */
-#Candidate {
-    background-color: transparent;
-    border: none;
-    border-bottom: 1px solid #26262A;
-    border-radius: 0px;
-}
-#Candidate:hover {
-    background-color: #111113;
-}
-#Candidate[selected="true"] {
-    background-color: #151517;
-    border-left: 2px solid #C8A464;
-}
-
-/* ——— 最佳匹配：左侧一条黄铜竖线，无框 ——— */
-#BestCard {
-    background-color: #111113;
-    border: none;
-    border-left: 2px solid #C8A464;
-    border-radius: 0px;
-}
-#BestCard:hover {
-    background-color: #151517;
-}
-
-/* ——— 通用面板：只画一条上边线 ——— */
-#Panel {
-    background-color: transparent;
-    border: none;
-    border-top: 1px solid #26262A;
-    border-radius: 0px;
-}
-
-/* ——— import 面板 ——— */
-#ImportPanel {
-    background-color: #0E0E10;
-    border: none;
-    border-left: 2px solid #7E6A45;
-    border-radius: 0px;
-}
-#ImportOk {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 12px;
-    color: #8FAE63;
-    letter-spacing: 0.6px;
-}
-#ImportCode {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 13px;
-    color: #E9E7E2;
-    background: transparent;
-}
-
-/* ——— 按钮：文字优先，边框克制 ——— */
-QPushButton {
-    background-color: transparent;
-    border: 1px solid #3C3C42;
-    border-radius: 2px;
-    padding: 7px 14px;
-    color: #E9E7E2;
-    font-size: 13px;
-}
-QPushButton:hover {
-    border: 1px solid #C8A464;
-    color: #E9E7E2;
-}
-QPushButton:pressed {
-    background-color: #151517;
-}
-QPushButton:focus {
-    border: 1px solid #C8A464;
-}
-
-#Primary {
-    background-color: #C8A464;
-    border: 1px solid #C8A464;
-    color: #0B0B0C;
-    font-weight: 600;
-}
-#Primary:hover {
-    background-color: #D7B478;
-    border-color: #D7B478;
-    color: #0B0B0C;
-}
-
-#Ghost {
-    background: transparent;
-    border: none;
-    color: #A6A29A;
-    padding: 4px 0px;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 12px;
-}
-#Ghost:hover {
-    color: #C8A464;
-    border: none;
-}
-
-/* 示例 / 最近：文字行，不是胶囊 */
-#ExampleRow {
-    text-align: left;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid #26262A;
-    border-radius: 0px;
-    text-align: left;
-    padding: 9px 4px;
-    color: #C9C6BF;
-    font-size: 13px;
-}
-#ExampleRow:hover {
-    color: #E9E7E2;
-    border-bottom: 1px solid #3C3C42;
-    background-color: #111113;
-}
-
-#Chip {
-    text-align: left;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid #26262A;
-    border-radius: 0px;
-    padding: 4px 0px;
-    color: #A6A29A;
-    font-size: 12px;
-}
-#Chip:hover {
-    color: #C8A464;
-    border-bottom: 1px solid #7E6A45;
-}
-#Chip {
-    padding: 5px 0px;
-}
-
-#CopyBtn {
-    background: transparent;
-    border: none;
-    border-left: 1px solid #26262A;
-    border-radius: 0px;
-    padding: 2px 10px;
-    color: #A6A29A;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-}
-#CopyBtn:hover {
-    color: #C8A464;
-}
-
-#FeedbackBtn {
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid transparent;
-    border-radius: 0px;
-    padding: 5px 2px;
-    color: #A6A29A;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    letter-spacing: 0.4px;
-}
-#FeedbackBtn[verdict="ok"]:hover {
-    color: #8FAE63;
-    border-bottom: 1px solid #8FAE63;
-}
-#FeedbackBtn[verdict="bad"]:hover {
-    color: #B8634F;
-    border-bottom: 1px solid #B8634F;
-}
-
-/* ——— 代码块：上下细线，不要框 ——— */
-#CodeFrame {
-    background-color: #0E0E10;
-    border: none;
-    border-top: 1px solid #26262A;
-    border-bottom: 1px solid #26262A;
-    border-radius: 0px;
-}
-#CodeEdit {
-    background-color: #0E0E10;
-    border: none;
-    color: #E9E7E2;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 13px;
-    selection-background-color: #3C3C42;
-}
-
-/* ——— 参数表：只有横线 ——— */
-#ArgsHeader {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    color: #8B857C;
-    letter-spacing: 0.4px;
-    border-bottom: 1px solid #26262A;
-    padding-bottom: 6px;
-}
-
-/* ——— 滚动条 ——— */
-QScrollArea {
-    border: none;
-}
-QScrollBar:vertical {
-    background: transparent;
-    width: 8px;
-    margin: 0px;
-}
-QScrollBar::handle:vertical {
-    background: #3C3C42;
-    border-radius: 0px;
-    min-height: 28px;
-}
-QScrollBar::handle:vertical:hover {
-    background: #C8A464;
-}
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-    height: 0;
-}
-
-#Status {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    color: #8B857C;
-    letter-spacing: 0.5px;
-}
-
-QToolTip {
-    background-color: #111113;
-    color: #E9E7E2;
-    border: 1px solid #3C3C42;
-    padding: 5px 8px;
-    font-size: 12px;
-}
-
-
-/* 详情页：编号列表不挤在一起 */
-#Step {
-    font-size: 13px;
-    color: #C9C6BF;
-    padding-bottom: 7px;
-}
-
-/* 首页底部那行流程说明 */
-#Steps {
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    color: #8B857C;
-    letter-spacing: 0.5px;
-}
-
-
-/* 语言下拉框：等宽小字，和全站标签同一套语法 */
-QComboBox#LangBox {
-    background-color: #111113;
-    border: 1px solid #26262A;
-    border-radius: 2px;
-    padding: 3px 8px;
-    color: #C9C6BF;
-    font-family: "Cascadia Mono", "Consolas", monospace;
-    font-size: 11px;
-    min-width: 96px;
-}
-QComboBox#LangBox:hover {
-    border-color: #C8A464;
-    color: #E9E7E2;
-}
-QComboBox#LangBox::drop-down {
-    border: none;
-    width: 14px;
-}
-QComboBox#LangBox QAbstractItemView {
-    background-color: #111113;
-    border: 1px solid #3C3C42;
-    color: #E9E7E2;
-    selection-background-color: #7E6A45;
-    selection-color: #0B0B0C;
-    outline: none;
-}
+/* Starport navigation chart — quiet surfaces, fine coordinates, brass bearing marks. */
+QWidget { background: transparent; color: #E5E3DC; font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; font-size: 13px; }
+QMainWindow, #Root, #Home { background: transparent; }
+QStackedWidget { background: transparent; }
+#NavRail { background: transparent; }
+#RailDivider { background: #29343D; }
+#RailBrand { color: #E5E3DC; font-size: 14px; font-weight: 650; letter-spacing: 1.5px; }
+#RailSub { color: #7D8B92; font-family: "Cascadia Mono", "Consolas", monospace; font-size: 9px; letter-spacing: 0.7px; }
+#RouteStep { background: transparent; border-left: 2px solid transparent; }
+#RouteStep[active="true"] { background: #111820; border-left: 2px solid #B9A16A; }
+#RouteNumber { color: #59666E; font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11px; }
+#RouteStep[active="true"] #RouteNumber { color: #B9A16A; }
+#RouteLabel { color: #7D8B92; font-size: 12px; }
+#RouteStep[active="true"] #RouteLabel { color: #E5E3DC; }
+#RouteConnector { background: #29343D; }
+#RailCaption { color: #7D8B92; font-size: 11px; padding-left: 7px; }
+#RailOffline { color: #A5ADB0; font-size: 11px; padding-top: 5px; }
+#Label, #SectionTitle, #Hint, #Status, #Brand, #Steps { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11px; color: #7D8B92; }
+#Label, #SectionTitle { letter-spacing: 0.35px; }
+#Brand { color: #B9A16A; letter-spacing: 1.7px; }
+#Steps { color: #A5ADB0; }
+#Mono, #MonoId { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12px; color: #A5ADB0; }
+#MonoId { color: #7D8B92; }
+#Hero, #BrandHero { font-size: 32px; font-weight: 600; color: #E5E3DC; }
+#Tagline { font-size: 13px; color: #A5ADB0; }
+#CardTitle, #RowTitle { font-size: 16px; font-weight: 600; color: #E5E3DC; }
+#DetailTitle { font-size: 25px; font-weight: 600; color: #E5E3DC; }
+#Body { font-size: 13px; color: #C6C8C4; }
+#Muted { font-size: 12px; color: #A5ADB0; }
+#SearchInput, #SearchSmall { background: #111820; border: 1px solid #424E58; border-radius: 2px; color: #E5E3DC; selection-background-color: #756543; }
+#SearchInput { padding: 14px 16px; font-size: 19px; }
+#SearchSmall { padding: 8px 12px; font-size: 14px; }
+#SearchInput:focus, #SearchSmall:focus { border: 1px solid #B9A16A; background: #131C25; }
+#SearchInput:hover, #SearchSmall:hover { border-color: #756543; }
+#Ruler { background: transparent; border: none; border-top: 1px solid #29343D; }
+#Badge { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 10px; padding: 2px 5px; border: 1px solid #424E58; border-radius: 1px; background: #151D25; color: #A5ADB0; }
+#Badge[level="builtin"] { color: #C7AE74; border-color: #62563D; background: #201E19; }
+#Badge[level="stdlib"] { color: #9DB49F; border-color: #465B4B; background: #171F1A; }
+#Badge[level="thirdparty"] { color: #C89C88; border-color: #61483F; background: #211B19; }
+#Badge[level="unknown"] { color: #7D8B92; }
+#Candidate, #BestCard, #Panel, #ImportPanel, #CodeFrame { border-radius: 2px; }
+#Candidate { background: transparent; border: none; border-bottom: 1px solid #29343D; border-radius: 0; margin-bottom: 0; }
+#Candidate:hover { background: #111820; border-bottom: 1px solid #756543; }
+#Candidate[selected="true"] { background: #151D25; border-bottom: 1px solid #B9A16A; }
+#BestCard { background: #111820; border: none; border-left: 2px solid #B9A16A; border-radius: 0; }
+#BestCard:hover { background: #151D25; border-left: 2px solid #C8B17D; }
+#Panel { background: #111820; border: 1px solid #29343D; }
+#ImportPanel { background: #0D141B; border: none; border-left: 2px solid #756543; border-radius: 0; }
+#ImportOk { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12px; color: #9DB49F; }
+#ImportCode { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 13px; color: #E5E3DC; }
+QPushButton { background: #151D25; border: 1px solid #424E58; border-radius: 2px; padding: 7px 13px; color: #E5E3DC; }
+QPushButton:hover { background: #202A33; border-color: #B9A16A; color: #E9DDBD; }
+QPushButton:pressed { background: #756543; border-color: #B9A16A; color: #090E14; }
+QPushButton:focus { border-color: #B9A16A; }
+#Primary { background: #B9A16A; border-color: #B9A16A; color: #090E14; font-weight: 600; }
+#Primary:hover { background: #C8B17D; border-color: #C8B17D; color: #090E14; }
+#Primary:pressed { background: #8F7A50; border-color: #8F7A50; }
+#Ghost, #FeedbackBtn, #CopyBtn { background: transparent; border-color: transparent; color: #A5ADB0; }
+#Ghost:hover, #FeedbackBtn:hover, #CopyBtn:hover { background: #151D25; color: #C7AE74; }
+#Ghost:pressed, #FeedbackBtn:pressed, #CopyBtn:pressed { background: #202A33; }
+#ExampleRow, #Chip { text-align: left; background: transparent; border: none; border-bottom: 1px solid #29343D; border-radius: 0; padding: 10px 8px; color: #A5ADB0; }
+#ExampleRow:hover, #Chip:hover { color: #E9DDBD; background: #151D25; border-left: 2px solid #B9A16A; border-bottom: 1px solid #B9A16A; padding-left: 14px; }
+#CopyBtn, #FeedbackBtn { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11px; }
+#FeedbackBtn[verdict="ok"]:hover { color: #9DB49F; }
+#FeedbackBtn[verdict="bad"]:hover { color: #BA786F; }
+#CodeFrame { background: #0C131A; border: 1px solid #29343D; }
+#CodeFrame #Label { color: #7D8B92; }
+#CodeEdit { background: #0C131A; border: none; color: #E5E3DC; font-family: "Cascadia Mono", "Consolas", monospace; font-size: 13px; selection-background-color: #424E58; }
+#ArgsHeader { color: #7D8B92; border-bottom: 1px solid #29343D; padding-bottom: 6px; }
+QScrollArea { border: none; background: transparent; }
+QScrollBar:vertical { background: transparent; width: 8px; }
+QScrollBar::handle:vertical { background: #424E58; border-radius: 1px; min-height: 28px; }
+QScrollBar::handle:vertical:hover { background: #B9A16A; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QComboBox#LangBox { background: #111820; border: 1px solid #29343D; border-radius: 2px; padding: 5px 8px; color: #A5ADB0; font-size: 12px; min-width: 96px; }
+QComboBox#LangBox:hover { border-color: #756543; color: #E5E3DC; }
+QComboBox#LangBox::drop-down { border: none; width: 16px; }
+QComboBox#LangBox QAbstractItemView { background: #111820; border: 1px solid #424E58; color: #E5E3DC; selection-background-color: #202A33; selection-color: #C7AE74; }
+QStatusBar { background: #0C131A; color: #7D8B92; border-top: 1px solid #29343D; }
+QToolTip { background: #151D25; color: #E5E3DC; border: 1px solid #424E58; padding: 5px 8px; }
+QMenu { background: #111820; color: #E5E3DC; border: 1px solid #424E58; padding: 4px; }
+QMenu::item { padding: 6px 24px 6px 12px; }
+QMenu::item:selected { background: #202A33; color: #C7AE74; }
+QMenu::item:disabled { color: #7D8B92; }
+QMenu::separator { height: 1px; background: #29343D; margin: 4px 8px; }
+#ColorSwatch { background: transparent; border: 1px solid #424E58; border-radius: 1px; padding: 1px; }
+#ColorSwatch:hover { border-color: #B9A16A; }
+#ColorSwatch[selected="true"] { border: 2px solid #E5E3DC; }
+#CustomSwatch { background: transparent; border: 1px solid #424E58; border-radius: 1px; padding: 1px; }
+#CustomSwatch:hover { border-color: #B9A16A; }
+#CustomSwatch[selected="true"] { border: 2px solid #E5E3DC; }

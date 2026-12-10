@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, Signal, Property
+from PySide6.QtGui import QColor, QFont, QPainter, QSyntaxHighlighter, QTextCharFormat
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -19,21 +19,70 @@ from PySide6.QtWidgets import (
     QLabel,
     QPlainTextEdit,
     QPushButton,
+    QStyle,
+    QStyleOptionButton,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from starport_dictionary.ui.theme import (
-    ACCENT,
-    ACCENT_DIM,
     CODE_BG,
     FS_MICRO,
     OK,
-    TEXT,
-    TEXT_2,
-    TEXT_3,
+    theme_color,
 )
+
+
+class MotionButton(QPushButton):
+    """短促的一像素按压/抬起反馈；只移动绘制内容，不扰动布局。"""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._offset = 0.0
+        self._motion = QPropertyAnimation(self, b"verticalOffset", self)
+        self._motion.setDuration(92)
+        self._motion.setEasingCurve(QEasingCurve.Type.OutBack)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
+
+    def get_vertical_offset(self) -> float:
+        return self._offset
+
+    def set_vertical_offset(self, value: float) -> None:
+        self._offset = value
+        self.update()
+
+    verticalOffset = Property(float, get_vertical_offset, set_vertical_offset)
+
+    def _move_to(self, value: float) -> None:
+        self._motion.stop()
+        self._motion.setStartValue(self._offset)
+        self._motion.setEndValue(value)
+        self._motion.start()
+
+    def enterEvent(self, event) -> None:  # noqa: N802
+        self._move_to(-0.7)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802
+        self._move_to(0.0)
+        super().leaveEvent(event)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        super().mousePressEvent(event)
+        self._move_to(0.8)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        super().mouseReleaseEvent(event)
+        self._move_to(-0.7 if self.rect().contains(event.position().toPoint()) else 0.0)
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.translate(0, self._offset)
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        self.style().drawControl(QStyle.ControlElement.CE_PushButton, option, painter, self)
+        painter.end()
 
 
 def mono_label(text: str, parent: QWidget | None = None) -> QLabel:
@@ -48,11 +97,7 @@ def mono_label(text: str, parent: QWidget | None = None) -> QLabel:
 
 
 class Wordmark(QWidget):
-    """扁平的黄铜四角星标——替代原来那个 3D 发光图标。
-
-    新设计是冷纸手册，3D 暗紫图标是另一套语言；这里用 1px 线条画标，
-    和全站的细线、黄铜色是同一套语法。窗口/任务栏图标仍用 PNG。
-    """
+    """观测台航标：用十字坐标、恒星点与断环表示停靠位置。"""
 
     def __init__(self, size: int = 16, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -65,10 +110,12 @@ class Wordmark(QWidget):
 
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing, True)
-        p.setPen(QPen(QColor(200, 164, 100, 235), 1.4))
+        p.setPen(QPen(QColor(theme_color("ACCENT")), 1.0))
         c = self._size / 2.0
-        long_r = self._size / 2.0 - 0.8
-        short_r = long_r * 0.22
+        orbit_r = self._size * 0.37
+        p.drawArc(int(c-orbit_r), int(c-orbit_r), int(orbit_r*2), int(orbit_r*2), 24*16, 300*16)
+        long_r = self._size / 2.0 - 1.0
+        short_r = long_r * 0.14
         pts = []
         for i in range(8):                      # 四角星：长短交替的 8 个顶点
             ang = i * 3.14159265 / 4.0
@@ -78,6 +125,9 @@ class Wordmark(QWidget):
             pts.append(QPointF(c + r * math.cos(ang), c + r * math.sin(ang)))
         for i in range(len(pts)):
             p.drawLine(pts[i], pts[(i + 1) % len(pts)])
+        p.setBrush(QColor(229, 218, 185, 235))
+        p.setPen(Qt.NoPen)
+        p.drawEllipse(QPointF(c, c), max(0.8, self._size * 0.055), max(0.8, self._size * 0.055))
         p.end()
 
 
@@ -117,15 +167,12 @@ def md_to_html(text: str) -> str:
         return ""
     out = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     out = _BOLD_RE.sub(r"<b>\1</b>", out)
-    out = _CODE_RE.sub(
-        '<span style="font-family:Consolas,monospace;color:%s;">\\1</span>' % ACCENT,
-        out,
-    )
+    out = _CODE_RE.sub('<span style="font-family:Consolas,monospace;">\\1</span>', out)
     lines = []
     for raw in out.split("\n"):
         line = raw.rstrip()
         if line.startswith("- "):
-            lines.append('<div style="margin-left:8px;color:%s;">·&nbsp;' % TEXT_2 + line[2:] + "</div>")
+            lines.append('<div style="margin-left:8px;">·&nbsp;' + line[2:] + "</div>")
         elif re.match(r"^\d+\.", line):
             lines.append(
                 '<div style="margin:0 0 5px 2px;">' + line + "</div>"
@@ -146,7 +193,7 @@ class PythonHighlighter(QSyntaxHighlighter):
         rules: list[tuple[re.Pattern, QTextCharFormat]] = []
 
         kw = QTextCharFormat()
-        kw.setForeground(QColor(ACCENT))
+        kw.setForeground(QColor(theme_color("ACCENT")))
         kw.setFontWeight(QFont.DemiBold)
         rules.append((
             re.compile(
@@ -162,21 +209,25 @@ class PythonHighlighter(QSyntaxHighlighter):
         rules.append((re.compile(r'"[^"\n]*"|\'[^\'\n]*\''), string_fmt))
 
         comment_fmt = QTextCharFormat()
-        comment_fmt.setForeground(QColor(TEXT_3))
+        comment_fmt.setForeground(QColor(theme_color("TEXT_3")))
         comment_fmt.setFontItalic(True)
         rules.append((re.compile(r"#[^\n]*"), comment_fmt))
 
         num_fmt = QTextCharFormat()
-        num_fmt.setForeground(QColor("#D2B27A"))
+        num_fmt.setForeground(QColor(theme_color("ACCENT")))
         rules.append((re.compile(r"\b\d+(\.\d+)?\b"), num_fmt))
 
         fn_fmt = QTextCharFormat()
-        fn_fmt.setForeground(QColor(TEXT))
+        fn_fmt.setForeground(QColor(theme_color("TEXT")))
         rules.append((re.compile(r"\b(print|len|str|int|float|list|dict|set|tuple|open|"
                                  r"range|enumerate|zip|sorted|sum|min|max|any|all)\b"), fn_fmt))
         self._rules = rules
 
     def highlightBlock(self, text: str) -> None:  # noqa: N802
+        self._rules[0][1].setForeground(QColor(theme_color("ACCENT")))
+        self._rules[2][1].setForeground(QColor(theme_color("TEXT_3")))
+        self._rules[3][1].setForeground(QColor(theme_color("ACCENT")))
+        self._rules[4][1].setForeground(QColor(theme_color("TEXT")))
         for pattern, fmt in self._rules:
             for m in pattern.finditer(text):
                 self.setFormat(m.start(), m.end() - m.start(), fmt)
@@ -199,7 +250,7 @@ class CodeBlock(QFrame):
         hb.setSpacing(8)
         hb.addWidget(mono_label(language.upper(), header))
         hb.addStretch(1)
-        self.copy_btn = QPushButton("COPY", header)
+        self.copy_btn = MotionButton("COPY", header)
         self.copy_btn.setObjectName("CopyBtn")
         self.copy_btn.setCursor(Qt.PointingHandCursor)
         self.copy_btn.clicked.connect(self._copy)
@@ -251,8 +302,8 @@ class Rule(QFrame):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName("Ruler")
         self.setFixedHeight(1)
-        self.setStyleSheet("background-color:#26262A;")
 
 
 # ---------------- 可点区块 ----------------

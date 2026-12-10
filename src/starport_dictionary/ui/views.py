@@ -1,15 +1,9 @@
-r"""三个页面（冷纸工程手册版）。
-
-2026-11-22 重做：
-- 首页不再居中 Hero + 彩色胶囊：改成左对齐编辑式排版，左"试这些"、右"ID 读法"
-- 结果页：最佳匹配是一条带黄铜左线的区块，其余是细线分隔的行
-- 详情页：区块之间用线和小标签分隔，不套圆角盒子
-"""
+r"""Starport 自然语言代码导航的首页、候选页和知识详情页。"""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -17,7 +11,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
@@ -25,75 +18,119 @@ from PySide6.QtWidgets import (
 )
 
 from starport_dictionary.api.dto import EntryDTO, SearchResponse
-from starport_dictionary.ui.theme import FS_HERO, icon_path
+from starport_dictionary.ui.theme import theme_color
 from starport_dictionary.ui.widgets import (
     Badge,
-    Wordmark,
     CandidateRow,
     ClickableFrame,
     CodeBlock,
     Rule,
     Section,
+    MotionButton,
     first_sentence,
     md_to_html,
     mono_label,
 )
 
 EXAMPLES = [
-    "判断一个文件的后缀名",
-    "把文件内容读取成字符串",
-    "删除列表中的重复元素",
-    "获取字典中某个键对应的值",
+    ("检查文件类型", "判断一个文件的后缀名"),
+    ("读取文件文本", "把文件内容读取成字符串"),
+    ("列表去重", "删除列表中的重复元素"),
+    ("取字典默认值", "获取字典中某个键对应的值"),
 ]
-
-ID_LEGEND = [
-    ("py.dict.get", "BUILTIN", "dict 的 get 用法，不用 import"),
-    ("py.os.getcwd", "STDLIB", "os 模块里的 getcwd，import os"),
-    ("py.json.loads", "STDLIB", "json 模块里的 loads，import json"),
-]
-
 
 # ================= 首页 =================
-class IdLegend(QWidget):
-    """ID 读法：一张表，不是一张卡片。"""
+class NavigationChart(QWidget):
+    """把检索过程画成一张可读的定位图，输入开始后点亮主航线。"""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(10)
+        self.setMinimumSize(230, 204)
+        self.setMaximumHeight(236)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self._active = False
 
-        head = QHBoxLayout()
-        head.addWidget(mono_label("ENTRY ID / 条目 ID 怎么读", self))
-        head.addStretch(1)
-        lay.addLayout(head)
+    def set_active(self, active: bool) -> None:
+        if self._active != active:
+            self._active = active
+            self.update()
 
-        formula = QLabel("py . 库/板块 . 具体用法", self)
-        formula.setObjectName("Mono")
-        lay.addWidget(formula)
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        w, h = self.width(), self.height()
+        line = theme_color("LINE")
+        accent = theme_color("ACCENT")
+        accent_dim = theme_color("ACCENT_DIM")
+        text = theme_color("TEXT")
+        text_2 = theme_color("TEXT_2")
+        text_3 = theme_color("TEXT_3")
+        active_color = accent if self._active else accent_dim
+        left = 18.0
+        right = w - 18.0
+        mid = h * 0.52
+        query = (left, h * 0.66)
+        entry = (w * 0.54, mid)
+        code = (right - 52, h * 0.37)
+        alternatives = [(w * 0.48, h * 0.23), (w * 0.60, h * 0.80)]
 
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(14)
-        grid.setVerticalSpacing(7)
-        for r, (ident, level, meaning) in enumerate(ID_LEGEND):
-            idl = QLabel(ident, self)
-            idl.setObjectName("Mono")
-            grid.addWidget(idl, r, 0)
-            grid.addWidget(Badge(level, "builtin" if level == "BUILTIN" else "stdlib", self), r, 1)
-            ml = QLabel(meaning, self)
-            ml.setObjectName("Muted")
-            ml.setWordWrap(True)
-            grid.addWidget(ml, r, 2)
-        grid.setColumnStretch(2, 1)
-        lay.addLayout(grid)
+        painter.setPen(QPen(QColor(line), 1))
+        for node in alternatives:
+            painter.drawLine(int(query[0]), int(query[1]), int(node[0]), int(node[1]))
+            painter.drawLine(int(node[0]), int(node[1]), int(entry[0]), int(entry[1]))
 
-        note = QLabel(
-            "第三段是「用法名」，不一定等于模块名；准确全名看详情页顶部的等宽徽章。",
-            self,
-        )
-        note.setObjectName("Hint")
-        note.setWordWrap(True)
-        lay.addWidget(note)
+        painter.setPen(QPen(QColor(active_color), 1.4 if self._active else 1.1))
+        painter.drawLine(int(query[0]), int(query[1]), int(entry[0]), int(entry[1]))
+        painter.drawLine(int(entry[0]), int(entry[1]), int(code[0]), int(code[1]))
+
+        # Sparse fixed stars and bearing arcs frame the route as a navigational chart.
+        field = QColor(text_3)
+        field.setAlpha(52)
+        painter.setPen(QPen(field, 1))
+        painter.setBrush(Qt.NoBrush)
+        for fx, fy, radius in ((0.17, 0.30, 2), (0.31, 0.83, 1), (0.75, 0.22, 1), (0.89, 0.68, 1)):
+            sx, sy = int(w * fx), int(h * fy)
+            painter.drawEllipse(sx-radius, sy-radius, radius*2, radius*2)
+        painter.drawArc(int(entry[0]-38), int(entry[1]-38), 76, 76, 35 * 16, 140 * 16)
+        painter.drawArc(int(entry[0]-52), int(entry[1]-52), 104, 104, 215 * 16, 105 * 16)
+
+        # Fine crosshair marks the selected knowledge node.
+        painter.setPen(QPen(QColor(active_color), 1))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawArc(int(entry[0]-17), int(entry[1]-17), 34, 34, 28 * 16, 290 * 16)
+        painter.drawLine(int(entry[0]-24), int(entry[1]), int(entry[0]-20), int(entry[1]))
+        painter.drawLine(int(entry[0]+20), int(entry[1]), int(entry[0]+24), int(entry[1]))
+        painter.drawLine(int(entry[0]), int(entry[1]-24), int(entry[0]), int(entry[1]-20))
+        painter.drawLine(int(entry[0]), int(entry[1]+20), int(entry[0]), int(entry[1]+24))
+
+        nodes = [(query, False), *((node, False) for node in alternatives), (entry, True), (code, False)]
+        for (px, py), selected in nodes:
+            color = active_color if selected or (self._active and (px, py) in (query, code)) else text_3
+            painter.setPen(QPen(QColor(color), 1.2 if selected else 1.0))
+            painter.setBrush(Qt.NoBrush)
+            radius = 3.8 if selected else 2.7
+            painter.drawEllipse(int(px-radius), int(py-radius), int(radius*2), int(radius*2))
+
+        painter.setPen(QColor(text))
+        painter.setFont(QFont("Microsoft YaHei UI", 9))
+        painter.drawText(0, int(query[1] + 23), int(w * 0.24), 16, Qt.AlignHCenter, "你的描述")
+        painter.drawText(int(entry[0]-42), int(entry[1] + 31), 84, 16, Qt.AlignHCenter, "匹配条目")
+        painter.drawText(int(code[0]-48), int(code[1] + 23), 96, 16, Qt.AlignHCenter, "可用写法")
+        painter.setPen(QColor(text_3))
+        painter.setFont(QFont("Cascadia Mono", 8))
+        painter.drawText(0, int(query[1] + 39), int(w * 0.24), 14, Qt.AlignHCenter, "01 / 输入")
+        painter.drawText(int(entry[0]-42), int(entry[1] + 47), 84, 14, Qt.AlignHCenter, "02 / 选择")
+        painter.drawText(int(code[0]-48), int(code[1] + 39), 96, 14, Qt.AlignHCenter, "03 / 阅读")
+
+        painter.setPen(QColor(text_2))
+        painter.setFont(QFont("Cascadia Mono", 8))
+        painter.drawText(0, 14, w, 14, Qt.AlignLeft, "知识星图    /    从自然语言到可用代码")
+        painter.setPen(QPen(QColor(line), 1))
+        painter.drawLine(0, 25, w, 25)
+        painter.setPen(QColor(active_color))
+        painter.setFont(QFont("Cascadia Mono", 8))
+        painter.drawText(0, h - 9, w, 14, Qt.AlignLeft, "星图已就绪" if not self._active else "航线已定位")
+        painter.end()
 
 
 class HomeView(QWidget):
@@ -108,14 +145,9 @@ class HomeView(QWidget):
         root.setContentsMargins(0, 18, 0, 8)
         root.setSpacing(0)
 
-        # —— 顶行：图标 + 品牌 + 右侧统计 ——
+        # —— 右上角：知识库状态与语言范围 ——
         top = QHBoxLayout()
         top.setSpacing(10)
-        top.addWidget(Wordmark(14, self))
-        top.addSpacing(4)
-        brand = QLabel("STARPORT DICTIONARY", self)
-        brand.setObjectName("Brand")
-        top.addWidget(brand)
         top.addStretch(1)
         self.stats = QLabel("", self)
         self.stats.setObjectName("Mono")
@@ -129,58 +161,70 @@ class HomeView(QWidget):
         self.lang_box.currentIndexChanged.connect(self._on_language)
         top.addWidget(self.lang_box)
         root.addLayout(top)
-        root.addSpacing(46)
+        root.addSpacing(27)
 
-        # —— 主张（左对齐，不是居中 Hero）——
-        hero = QLabel("描述你想实现什么", self)
+        # —— 入口：先说清用户在这里要完成什么 ——
+        root.addWidget(mono_label("星图导航    /    STARPORT INDEX", self))
+        root.addSpacing(10)
+        hero = QLabel("想做什么？从这里出发。", self)
         hero.setObjectName("Hero")
         root.addWidget(hero)
 
-        tagline = QLabel("不用先知道函数名。用你自己的话说，它给你能直接用的写法。", self)
+        tagline = QLabel("用一句日常描述，找到可解释、可复制的代码写法。", self)
         tagline.setObjectName("Tagline")
         tagline.setContentsMargins(0, 6, 0, 0)
         root.addWidget(tagline)
-        root.addSpacing(22)
+        root.addSpacing(20)
 
-        # —— 搜索框（全宽）——
+        # —— 搜索作为进入知识库的第一步 ——
+        search_row = QHBoxLayout()
+        search_row.setSpacing(8)
         self.input = QLineEdit(self)
         self.input.setObjectName("SearchInput")
-        self.input.setPlaceholderText("例如：删除列表里重复的")
+        self.input.setPlaceholderText("说说你要完成什么，例如：删掉列表里的重复项")
         self.input.setClearButtonEnabled(True)
         self.input.returnPressed.connect(self._emit)
-        root.addWidget(self.input)
+        search_row.addWidget(self.input, 1)
+        self.search_button = MotionButton("查找写法  ↗", self)
+        self.search_button.setObjectName("Primary")
+        self.search_button.setCursor(Qt.PointingHandCursor)
+        self.search_button.clicked.connect(self._emit)
+        search_row.addWidget(self.search_button)
+        root.addLayout(search_row)
 
-        # —— 刻度线 + 键位提示 ——
-        root.addSpacing(8)
+        # —— 输入状态会同步点亮右侧主航线，键盘与鼠标保持同一反馈 ——
+        root.addSpacing(7)
         self.ruler = Rule(self)
         root.addWidget(self.ruler)
-        hint = QLabel("ENTER 搜索     CTRL+K 回搜索框     ESC 返回     ↑↓ 选候选", self)
+        hint = QLabel("本地知识库 · 离线可查                 Enter 查找   ·   Ctrl+K 聚焦", self)
         hint.setObjectName("Hint")
         root.addWidget(hint)
-        root.addSpacing(30)
+        self.chart = NavigationChart(self)
+        self.input.textChanged.connect(lambda text: self.chart.set_active(bool(text.strip())))
+        root.addSpacing(21)
 
-        # —— 两栏：左"试这些" / 右"ID 读法" ——
+        # —— 左侧是可直接出发的查询，右侧解释搜索会把用户带到哪里 ——
         cols = QHBoxLayout()
-        cols.setSpacing(56)
+        cols.setSpacing(28)
 
         left = QVBoxLayout()
-        left.setSpacing(2)
-        left.addWidget(mono_label("TRY / 试这些", self))
-        left.addSpacing(6)
+        left.setSpacing(3)
+        left.addWidget(mono_label("可以这样描述", self))
+        left.addSpacing(7)
         self.example_box = QVBoxLayout()
-        self.example_box.setSpacing(0)
-        for i, text in enumerate(EXAMPLES, start=1):
-            b = QPushButton(f"{i:02d}   {text}", self)
+        self.example_box.setSpacing(2)
+        for i, (label, query) in enumerate(EXAMPLES, start=1):
+            b = MotionButton(f"{i:02d}    {label}", self)
             b.setObjectName("ExampleRow")
             b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _=False, t=text: self._submit(t))
+            b.clicked.connect(lambda _=False, t=query: self._submit(t))
             self.example_box.addWidget(b)
         left.addLayout(self.example_box)
 
         # 最近搜索
         self.recent_box = QWidget(self)
         self.recent_lay = QVBoxLayout(self.recent_box)
-        self.recent_lay.setContentsMargins(0, 12, 0, 0)
+        self.recent_lay.setContentsMargins(0, 11, 0, 0)
         self.recent_lay.setSpacing(2)
         self.recent_box.setVisible(False)
         left.addWidget(self.recent_box)
@@ -188,8 +232,7 @@ class HomeView(QWidget):
 
         right = QVBoxLayout()
         right.setSpacing(0)
-        self.legend = IdLegend(self)
-        right.addWidget(self.legend)
+        right.addWidget(self.chart)
         right.addStretch(1)
 
         cols.addLayout(left, 5)
@@ -198,10 +241,10 @@ class HomeView(QWidget):
         root.addStretch(1)
 
         root.addWidget(Rule(self))
-        steps = QLabel("问一句  →  看候选  →  读原理  →  抄代码", self)
-        steps.setObjectName("Steps")
-        steps.setContentsMargins(0, 8, 0, 6)
-        root.addWidget(steps)
+        footer = QLabel("本地优先    ·    条目经过验证    ·    每种写法都能回到知识来源", self)
+        footer.setObjectName("Hint")
+        footer.setContentsMargins(0, 8, 0, 6)
+        root.addWidget(footer)
 
         self.status = QLabel("", self)
         self.status.setObjectName("Status")
@@ -251,8 +294,8 @@ class HomeView(QWidget):
             self.recent_box.setVisible(False)
             return
         self.recent_lay.addWidget(mono_label("RECENT / 最近", self.recent_box))
-        for q in items:
-            b = QPushButton(q, self.recent_box)
+        for q in items[:3]:
+            b = MotionButton(q, self.recent_box)
             b.setObjectName("Chip")
             b.setCursor(Qt.PointingHandCursor)
             b.setContentsMargins(30, 0, 0, 0)      # 和 01/02 的编号列对齐
@@ -289,7 +332,7 @@ class ResultsView(QWidget):
 
         top = QHBoxLayout()
         top.setSpacing(12)
-        back = QPushButton("← 返回", self)
+        back = MotionButton("← 返回", self)
         back.setObjectName("Ghost")
         back.setCursor(Qt.PointingHandCursor)
         back.clicked.connect(self.back_requested.emit)
@@ -326,7 +369,7 @@ class ResultsView(QWidget):
         host_lay.setContentsMargins(0, 0, 8, 0)
         host_lay.setSpacing(0)
 
-        self.others_title = mono_label("OTHERS / 其他相关", list_host)
+        self.others_title = mono_label("RELATED MATCHES / 其他候选", list_host)
         host_lay.addWidget(self.others_title)
         host_lay.addSpacing(2)
 
@@ -354,7 +397,7 @@ class ResultsView(QWidget):
 
         if not resp.has_results:
             lang_tag = (resp.language or "all").upper()
-            self.meta.setText(f"{lang_tag} · 0 RESULTS / 没有找到「{resp.query}」")
+            self.meta.setText(f"{lang_tag} · NO MATCH / 没有找到「{resp.query}」")
             empty = QLabel(
                 "换个说法：描述「想做什么」，而不是「叫什么」。\n"
                 "例如：把文件读成字符串 · 去掉列表里重复的 · 发一个网络请求 · 判断文件后缀",
@@ -371,7 +414,7 @@ class ResultsView(QWidget):
         best = resp.best
         self._shown_entry_id = best.entry_id
         lang_tag = (resp.language or "all").upper()
-        self.meta.setText(f"{lang_tag} · {len(resp.hits):02d} RESULTS / 「{resp.query}」")
+        self.meta.setText(f"{lang_tag} · {len(resp.hits):02d} MATCHES / 「{resp.query}」")
 
         head = QHBoxLayout()
         head.setSpacing(12)
@@ -396,14 +439,14 @@ class ResultsView(QWidget):
 
         actions = QHBoxLayout()
         actions.setSpacing(16)
-        open_btn = QPushButton("查看完整内容  →", self.best_card)
+        open_btn = MotionButton("查看完整内容  →", self.best_card)
         open_btn.setObjectName("Primary")
         open_btn.setCursor(Qt.PointingHandCursor)
         open_btn.clicked.connect(lambda: self.entry_chosen.emit(self._shown_entry_id))
         actions.addWidget(open_btn)
         actions.addSpacing(18)
 
-        ok = QPushButton("这条对", self.best_card)
+        ok = MotionButton("这条对", self.best_card)
         ok.setObjectName("FeedbackBtn")
         ok.setProperty("verdict", "ok")
         ok.setCursor(Qt.PointingHandCursor)
@@ -412,7 +455,7 @@ class ResultsView(QWidget):
         actions.addWidget(ok)
 
         actions.addSpacing(10)
-        bad = QPushButton("不是这条", self.best_card)
+        bad = MotionButton("不是这条", self.best_card)
         bad.setObjectName("FeedbackBtn")
         bad.setProperty("verdict", "bad")
         bad.setCursor(Qt.PointingHandCursor)
@@ -541,7 +584,7 @@ class ImportPanel(QFrame):
         code.setWordWrap(True)
         h.addWidget(code, 1)
 
-        btn = QPushButton("COPY", row)
+        btn = MotionButton("COPY", row)
         btn.setObjectName("CopyBtn")
         btn.setCursor(Qt.PointingHandCursor)
         btn.setToolTip(f"复制{label}")
@@ -571,7 +614,7 @@ class DetailView(QWidget):
         root.setSpacing(0)
 
         top = QHBoxLayout()
-        back = QPushButton("← 返回结果    ESC", self)
+        back = MotionButton("← 返回结果    ESC", self)
         back.setObjectName("Ghost")
         back.setCursor(Qt.PointingHandCursor)
         back.clicked.connect(self.back_requested.emit)
@@ -648,14 +691,14 @@ class DetailView(QWidget):
             bl.addWidget(s)
             self.lay.addWidget(box)
 
-        if entry.principle:
-            self.lay.addWidget(Rule(self.content))
-            self.lay.addWidget(Section("PRINCIPLE / 原理解释", entry.principle, self.content))
-
         if entry.code:
             self.lay.addWidget(Rule(self.content))
             self.lay.addWidget(mono_label("EXAMPLE / 使用示例", self.content))
             self.lay.addWidget(CodeBlock(entry.code, entry.language or "python", self.content))
+
+        if entry.principle:
+            self.lay.addWidget(Rule(self.content))
+            self.lay.addWidget(Section("PRINCIPLE / 原理解释", entry.principle, self.content))
 
         if entry.args:
             self.lay.addWidget(Rule(self.content))
@@ -735,7 +778,7 @@ class DetailView(QWidget):
         lay.addWidget(mono_label("RELATED / 相关知识", box))
         for rel in entry.related:
             if rel.exists:
-                b = QPushButton(f"{rel.entry_id}    {rel.title}  →", box)
+                b = MotionButton(f"{rel.entry_id}    {rel.title}  →", box)
                 b.setObjectName("Ghost")
                 b.setCursor(Qt.PointingHandCursor)
                 b.clicked.connect(lambda _=False, eid=rel.entry_id: self.entry_chosen.emit(eid))
