@@ -30,6 +30,7 @@ action:
   name: "筛选"
   aliases: [筛选, 过滤, 只保留, filter]
 
+targets: ["组合", "穷举", "两两配对", "排列组合", "combination"]
 utterances:
   direct:
     - "求所有组合"

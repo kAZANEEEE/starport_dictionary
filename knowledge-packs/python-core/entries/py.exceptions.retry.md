@@ -30,6 +30,7 @@ action:
   name: "执行"
   aliases: [执行, 运行, 调用, run]
 
+targets: ["重试", "失败再试", "retry", "重试次数", "网络重试"]
 utterances:
   direct:
     - "失败重试三次"

@@ -29,6 +29,7 @@ action:
   name: "修改"
   aliases: [修改, 追加, 写入, 改成, modify, append]
 
+targets: ["插入", "insert", "hashmap", "存键值", "字典"]
 utterances:
   direct:
     - "往 HashMap 里插入键值对"

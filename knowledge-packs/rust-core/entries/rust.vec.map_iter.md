@@ -25,6 +25,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert, parse]
 
+targets: ["映射", "map", "转换", "collect", "每个元素"]
 utterances:
   direct:
     - "把每个元素乘以2"

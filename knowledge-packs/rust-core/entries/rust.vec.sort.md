@@ -25,6 +25,7 @@ action:
   name: "排序"
   aliases: [排序, 排列, 从小到大, sort]
 
+targets: ["排序", "sort", "从小到大", "sort_by", "升降序"]
 utterances:
   direct:
     - "给数组排序"

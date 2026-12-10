@@ -25,6 +25,7 @@ action:
   name: "修改"
   aliases: [修改, 追加, 写入, 改成, modify, append]
 
+targets: ["去空白", "trim", "去空格", "首尾空白", "清理输入"]
 utterances:
   direct:
     - "去掉字符串首尾空格"

@@ -25,6 +25,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个处理, iterate, loop]
 
+targets: ["求和", "sum", "累加", "总和", "遍历求和"]
 utterances:
   direct:
     - "求数组里所有数的和"

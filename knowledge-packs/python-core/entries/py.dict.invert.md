@@ -25,6 +25,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert]
 
+targets: ["键值对调", "反转字典", "反查", "invert", "值变键"]
 utterances:
   direct:
     - "键值对调"

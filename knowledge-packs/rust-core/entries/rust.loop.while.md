@@ -25,6 +25,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个处理, iterate, loop]
 
+targets: ["while", "循环", "条件循环", "loop", "break"]
 utterances:
   direct:
     - "while 循环写法"

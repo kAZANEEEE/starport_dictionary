@@ -26,6 +26,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个, iterate]
 
+targets: ["字符统计", "字符频率", "出现几次", "哪个字符最多", "frequency"]
 utterances:
   direct:
     - "统计每个字符出现次数"

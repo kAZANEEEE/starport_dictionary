@@ -25,6 +25,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert]
 
+targets: ["文件大小", "MB", "KB", "可读", "human readable"]
 utterances:
   direct:
     - "文件大小转成 KB MB"

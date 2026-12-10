@@ -30,6 +30,7 @@ action:
   name: "排序"
   aliases: [排序, 取前几名, 排一下, sort]
 
+targets: ["前几名", "最大的几个", "top", "排行榜", "取前10"]
 utterances:
   direct:
     - "取前三个最大的"

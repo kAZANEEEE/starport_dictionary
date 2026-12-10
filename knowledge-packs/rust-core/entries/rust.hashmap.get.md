@@ -25,6 +25,7 @@ action:
   name: "获取"
   aliases: [获取, 取出, 读取, 拿到, get]
 
+targets: ["取值", "get", "查表", "hashmap", "按key查"]
 utterances:
   direct:
     - "从 HashMap 里取值"

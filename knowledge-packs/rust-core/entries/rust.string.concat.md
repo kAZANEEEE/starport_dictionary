@@ -25,6 +25,7 @@ action:
   name: "修改"
   aliases: [修改, 追加, 写入, 改成, modify, append]
 
+targets: ["拼接", "push_str", "format", "连接字符串", "concat"]
 utterances:
   direct:
     - "拼接两个字符串"

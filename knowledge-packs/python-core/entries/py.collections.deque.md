@@ -26,6 +26,7 @@ action:
   name: "修改"
   aliases: [修改, 过滤掉, 去掉, 改成, modify]
 
+targets: ["队列", "双端队列", "先进先出", "栈", "deque"]
 utterances:
   direct:
     - "用 deque 做队列"

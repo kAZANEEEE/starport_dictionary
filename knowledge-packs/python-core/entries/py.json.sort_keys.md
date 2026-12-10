@@ -30,6 +30,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert]
 
+targets: ["json排序", "键排序", "稳定输出", "sort_keys", "diff"]
 utterances:
   direct:
     - "JSON 按键排序输出"

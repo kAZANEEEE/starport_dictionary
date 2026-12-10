@@ -21,6 +21,7 @@ action:
   name: "创建"
   aliases: [创建, 新建, 定义, create, new]
 
+targets: ["结构体", "struct", "impl", "字段", "自定义类型"]
 utterances:
   direct:
     - "定义结构体"

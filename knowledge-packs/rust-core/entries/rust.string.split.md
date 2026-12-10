@@ -25,6 +25,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert, parse]
 
+targets: ["切分", "split", "按逗号", "拆分", "分割"]
 utterances:
   direct:
     - "按逗号切分字符串"

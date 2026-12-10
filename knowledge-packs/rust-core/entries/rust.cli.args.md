@@ -21,6 +21,7 @@ action:
   name: "获取"
   aliases: [获取, 取出, 读取, 拿到, get]
 
+targets: ["命令行参数", "args", "argv", "接收参数", "env::args"]
 utterances:
   direct:
     - "读取命令行参数"

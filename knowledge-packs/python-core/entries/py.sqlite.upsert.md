@@ -30,6 +30,7 @@ action:
   name: "修改"
   aliases: [修改, 过滤掉, 去掉, 改成, modify]
 
+targets: ["有就更新", "不存在就插入", "upsert", "冲突", "on conflict"]
 utterances:
   direct:
     - "有就更新没有就插入"

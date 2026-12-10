@@ -25,6 +25,7 @@ action:
   name: "获取"
   aliases: [获取, 取出, 读取, 拿到, get]
 
+targets: ["读文件", "read_to_string", "读取文本", "fs::read", "file"]
 utterances:
   direct:
     - "读取文件全部内容"

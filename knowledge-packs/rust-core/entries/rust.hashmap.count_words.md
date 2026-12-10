@@ -25,6 +25,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个处理, iterate, loop]
 
+targets: ["词频", "计数", "entry", "or_insert", "统计次数"]
 utterances:
   direct:
     - "统计单词出现次数"

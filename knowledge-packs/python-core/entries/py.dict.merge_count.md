@@ -30,6 +30,7 @@ action:
   name: "修改"
   aliases: [修改, 过滤掉, 去掉, 改成, modify]
 
+targets: ["合并计数", "次数相加", "累加统计", "counter", "合并字典"]
 utterances:
   direct:
     - "合并两个计数字典"

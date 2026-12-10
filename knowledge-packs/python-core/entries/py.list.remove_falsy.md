@@ -25,6 +25,7 @@ action:
   name: "筛选"
   aliases: [筛选, 过滤, 只保留, filter]
 
+targets: ["去空值", "空字符串", "None", "过滤空", "falsy"]
 utterances:
   direct:
     - "去掉列表里的空值"

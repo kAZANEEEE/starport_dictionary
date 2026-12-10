@@ -29,6 +29,7 @@ action:
   name: "修改"
   aliases: [修改, 追加, 写入, 改成, modify, append]
 
+targets: ["写文件", "fs::write", "保存文件", "写文本", "file"]
 utterances:
   direct:
     - "把字符串写入文件"

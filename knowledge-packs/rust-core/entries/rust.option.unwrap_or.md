@@ -25,6 +25,7 @@ action:
   name: "获取"
   aliases: [获取, 取出, 读取, 拿到, get]
 
+targets: ["兜底", "默认值", "unwrap_or", "Option", "可能为空"]
 utterances:
   direct:
     - "Option 为空时给默认值"

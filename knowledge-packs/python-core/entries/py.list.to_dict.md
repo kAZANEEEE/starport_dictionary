@@ -29,6 +29,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert]
 
+targets: ["两个列表", "合成字典", "键值配对", "zip", "拼成表"]
 utterances:
   direct:
     - "两个列表合成字典"

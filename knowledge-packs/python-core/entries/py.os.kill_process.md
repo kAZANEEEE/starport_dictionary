@@ -30,6 +30,7 @@ action:
   name: "执行"
   aliases: [执行, 运行, 调用, run]
 
+targets: ["杀进程", "结束进程", "kill", "pid", "关闭程序"]
 utterances:
   direct:
     - "结束指定进程"

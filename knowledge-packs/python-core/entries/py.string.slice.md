@@ -29,6 +29,7 @@ action:
   name: "获取"
   aliases: [获取, 取出, 读取, 拿到, get]
 
+targets: ["截取", "取前几个", "子串", "substring", "截断", "中间一段"]
 utterances:
   direct:
     - "截取字符串的一部分"

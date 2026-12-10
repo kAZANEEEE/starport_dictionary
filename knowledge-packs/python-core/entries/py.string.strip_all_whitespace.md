@@ -25,6 +25,7 @@ action:
   name: "修改"
   aliases: [修改, 过滤掉, 去掉, 改成, modify]
 
+targets: ["去空格", "删除空白", "清除空格", "所有空白", "whitespace"]
 utterances:
   direct:
     - "去掉所有空格"

@@ -25,6 +25,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个处理, iterate, loop]
 
+targets: ["for", "范围", "循环", "range", "step_by"]
 utterances:
   direct:
     - "for 循环循环 n 次"

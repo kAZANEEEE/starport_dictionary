@@ -34,6 +34,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个, iterate]
 
+targets: ["归约", "累积", "reduce", "折叠", "连乘"]
 utterances:
   direct:
     - "用 reduce 求和"

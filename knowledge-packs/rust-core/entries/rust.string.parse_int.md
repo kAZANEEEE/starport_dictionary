@@ -25,6 +25,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert, parse]
 
+targets: ["字符串转数字", "parse", "转整数", "类型转换", "解析数字"]
 utterances:
   direct:
     - "字符串转整数"

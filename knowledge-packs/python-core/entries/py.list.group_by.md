@@ -30,6 +30,7 @@ action:
   name: "筛选"
   aliases: [筛选, 过滤, 只保留, filter]
 
+targets: ["分组", "按类别", "归类", "groupby", "每组"]
 utterances:
   direct:
     - "按字段分组"

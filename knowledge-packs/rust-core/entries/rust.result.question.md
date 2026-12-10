@@ -25,6 +25,7 @@ action:
   name: "获取"
   aliases: [获取, 取出, 读取, 拿到, get]
 
+targets: ["问号", "错误传播", "Result", "错误处理", "propagate"]
 utterances:
   direct:
     - "用问号传播错误"

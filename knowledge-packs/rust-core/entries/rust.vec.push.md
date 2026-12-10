@@ -25,6 +25,7 @@ action:
   name: "修改"
   aliases: [修改, 追加, 写入, 改成, modify, append]
 
+targets: ["追加", "push", "末尾添加", "vec", "加元素"]
 utterances:
   direct:
     - "往 Vec 里追加元素"

@@ -21,6 +21,7 @@ action:
   name: "转换"
   aliases: [转换, 变成, 转成, convert]
 
+targets: ["反转", "倒序", "倒过来", "回文", "reverse"]
 utterances:
   direct:
     - "反转字符串"

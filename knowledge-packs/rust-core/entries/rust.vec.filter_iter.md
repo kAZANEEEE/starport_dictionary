@@ -25,6 +25,7 @@ action:
   name: "筛选"
   aliases: [筛选, 过滤, 只保留, filter]
 
+targets: ["过滤", "filter", "筛选", "只保留", "retain"]
 utterances:
   direct:
     - "筛选出大于某个数的元素"

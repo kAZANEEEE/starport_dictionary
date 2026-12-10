@@ -29,6 +29,7 @@ action:
   name: "筛选"
   aliases: [筛选, 过滤, 只保留, filter]
 
+targets: ["按值筛选", "过滤字典", "高于阈值", "只保留", "filter dict"]
 utterances:
   direct:
     - "按值筛选字典"

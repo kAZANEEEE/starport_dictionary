@@ -26,6 +26,7 @@ action:
   name: "遍历"
   aliases: [遍历, 循环, 逐个, iterate]
 
+targets: ["相邻", "两两", "相邻之和", "滑动", "pairwise"]
 utterances:
   direct:
     - "相邻元素两两相加"
